@@ -18,10 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Android SDK
-    
-
+  
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
