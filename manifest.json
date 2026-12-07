@@ -1,0 +1,25 @@
+﻿{
+  "name": "Cahier Cabine MTN & Moov",
+  "short_name": "Cahier Cabine",
+  "description": "Cahier hors ligne de suivi des opérations cabine MTN Bénin et Moov Bénin confirmées par le solde.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "./icon1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

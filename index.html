@@ -1,0 +1,380 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f59e0b" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon1.png" />
+  <title>Cahier Cabine MTN &amp; Moov</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --mtn: #f59e0b;
+      --moov: #0284c7;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --cancel: #64748b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    h1 { font-size: 1.2rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
+    .grid { display: grid; gap: 10px; }
+    .card { background: var(--card); border-radius: 12px; padding: 12px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea, button {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155;
+      background: #0f172a; color: var(--text); font-size: 0.95rem;
+    }
+    button.primary { background: var(--mtn); color: #0f172a; font-weight: 700; border: none; cursor: pointer; }
+    button.secondary { background: #334155; border: none; cursor: pointer; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi { background: #0f172a; padding: 10px; border-radius: 10px; }
+    .kpi .v { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .VERT { background: rgba(22,163,74,.2); color: #4ade80; }
+    .ORANGE { background: rgba(217,119,6,.2); color: #fbbf24; }
+    .ROUGE { background: rgba(220,38,38,.2); color: #f87171; }
+    .GRIS { background: rgba(100,116,139,.25); color: #cbd5e1; }
+    .EN_COURS { background: rgba(56,189,248,.2); color: #7dd3fc; }
+    .tx-item { border-top: 1px solid #334155; padding: 10px 0; font-size: 0.88rem; }
+    .tx-item:first-child { border-top: none; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <h1>Cahier Cabine — MTN &amp; Moov Bénin</h1>
+  <div class="sub" id="netStatus">Mode hors ligne prêt • Confirmation par nouveau solde</div>
+
+
+  <div class="grid">
+    <div class="card">
+      <div class="row2">
+        <div>
+          <label>Opérateur</label>
+          <select id="operator">
+            <option value="MTN">MTN Bénin (*840#)</option>
+            <option value="MOOV">Moov Bénin</option>
+          </select>
+        </div>
+        <div>
+          <label>Type d'opération</label>
+          <select id="opType">
+            <option value="DEPOT">Dépôt</option>
+            <option value="RETRAIT">Retrait / Décaissement</option>
+            <option value="FORFAIT">Forfait / Crédit</option>
+            <option value="PAIEMENT">Paiement</option>
+          </select>
+        </div>
+      </div>
+
+
+      <div class="row2" style="margin-top:8px;">
+        <div>
+          <label>Montant (FCFA)</label>
+          <input id="amount" type="number" inputmode="numeric" placeholder="Ex: 40000" />
+        </div>
+        <div>
+          <label>Numéro client (optionnel)</label>
+          <input id="phone" type="tel" placeholder="22901..." />
+        </div>
+      </div>
+
+
+      <div class="row2" style="margin-top:8px;">
+        <div>
+          <label>Solde AVANT (FCFA)</label>
+          <input id="balBefore" type="number" inputmode="numeric" placeholder="Ex: 80004" />
+        </div>
+        <div>
+          <label>Nouveau Solde APRÈS (FCFA)</label>
+          <input id="balAfter" type="number" inputmode="numeric" placeholder="Confirme l'opération" />
+        </div>
+      </div>
+
+
+      <div style="margin-top:8px;">
+        <label>Coller SMS / message opérateur (optionnel, auto-remplit)</label>
+        <textarea id="rawMsg" rows="2" placeholder="Ex: Retrait 40000F a ... Solde:40004F ID:..."></textarea>
+      </div>
+
+
+      <div class="row2" style="margin-top:10px;">
+        <button class="primary" id="btnSave">Enregistrer &amp; Vérifier Solde</button>
+        <button class="secondary" id="btnCancelOp">Marquer Annulé (GRIS)</button>
+      </div>
+    </div>
+
+
+    <div class="card">
+      <div class="row2" style="margin-bottom:8px;">
+        <div>
+          <label>Période du cahier</label>
+          <select id="periodFilter">
+            <option value="DAY">Aujourd'hui</option>
+            <option value="WEEK">Cette semaine</option>
+            <option value="MONTH">Ce mois</option>
+            <option value="YEAR">Cette année</option>
+          </select>
+        </div>
+        <div>
+          <label>Filtre réseau</label>
+          <select id="opFilter">
+            <option value="ALL">Tous (MTN + Moov)</option>
+            <option value="MTN">MTN Bénin</option>
+            <option value="MOOV">Moov Bénin</option>
+          </select>
+        </div>
+      </div>
+
+
+      <div class="kpis">
+        <div class="kpi"><div class="muted">Confirmés (VERT)</div><div class="v" id="kpiConfirmed">0 FCFA</div></div>
+        <div class="kpi"><div class="muted">Dépôts confirmés</div><div class="v" id="kpiDepot">0 FCFA</div></div>
+        <div class="kpi"><div class="muted">Retraits confirmés</div><div class="v" id="kpiRetrait">0 FCFA</div></div>
+        <div class="kpi"><div class="muted">À vérifier (ORANGE)</div><div class="v" id="kpiOrange">0</div></div>
+      </div>
+    </div>
+
+
+    <div class="card">
+      <label>Journal des opérations (hors ligne)</label>
+      <div id="txList"><div class="muted">Aucune opération enregistrée.</div></div>
+    </div>
+  </div>
+
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+
+
+    function updateOnlineBadge() {
+      const el = document.getElementById("netStatus");
+      el.textContent = navigator.onLine
+        ? "En ligne • Base locale hors ligne active • Confirmation par nouveau solde"
+        : "Hors ligne • Base locale active • Confirmation par nouveau solde";
+    }
+    window.addEventListener("online", updateOnlineBadge);
+    window.addEventListener("offline", updateOnlineBadge);
+    updateOnlineBadge();
+
+
+    const DB_NAME = "cahier_cabine_db";
+    const STORE = "operations";
+
+
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE)) {
+            db.createObjectStore(STORE, { keyPath: "id", autoIncrement: true });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+
+    async function addOp(record) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).add(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+
+    async function getAllOps() {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, "readonly");
+        const req = tx.objectStore(STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+
+    function parseMessageIntoFields(text) {
+      const clean = text.replace(/\s+/g, " ").trim();
+      if (!clean) return;
+      const amtMatch = clean.match(/\b(\d+)\s*F\b/i) || clean.match(/forfait\s+[a-z]+\s+(\d+)\s*F/i);
+      const balMatch = clean.match(/Solde:\s*(\d+)\s*F/i);
+      const phoneMatch = clean.match(/\b(229\d{7,10}|\d{8,10})\b/);
+
+
+      if (/retrait/i.test(clean)) document.getElementById("opType").value = "RETRAIT";
+      else if (/d[eé]pot/i.test(clean)) document.getElementById("opType").value = "DEPOT";
+      else if (/forfait|cr[eé]dit/i.test(clean)) document.getElementById("opType").value = "FORFAIT";
+      else if (/paiement/i.test(clean)) document.getElementById("opType").value = "PAIEMENT";
+
+
+      if (amtMatch && !document.getElementById("amount").value) {
+        document.getElementById("amount").value = amtMatch[1];
+      }
+      if (balMatch && !document.getElementById("balAfter").value) {
+        document.getElementById("balAfter").value = balMatch[1];
+      }
+      if (phoneMatch && !document.getElementById("phone").value) {
+        document.getElementById("phone").value = phoneMatch[1];
+      }
+    }
+
+
+    document.getElementById("rawMsg").addEventListener("input", (e) => parseMessageIntoFields(e.target.value));
+
+
+    function decideStatusByBalance(balBefore, balAfter, amount, forceCancelled) {
+      if (forceCancelled) return { status: "GRIS", reason: "Annulé par le gérant" };
+      if (balBefore === null || balAfter === null) {
+        return { status: "ORANGE", reason: "Solde avant/après incomplet — à vérifier" };
+      }
+      const delta = Math.abs(balAfter - balBefore);
+      if (amount > 0 && delta === amount) {
+        return { status: "VERT", reason: `Confirmé par nouveau solde (${balBefore} -> ${balAfter})` };
+      }
+      if (delta === 0) {
+        return { status: "ROUGE", reason: `Solde inchangé (${balAfter}) — non passé` };
+      }
+      return { status: "ORANGE", reason: `Écart solde (${balBefore} -> ${balAfter}, écart ${delta}) — à vérifier` };
+    }
+
+
+    async function saveOperation(forceCancelled = false) {
+      const operator = document.getElementById("operator").value;
+      const opType = document.getElementById("opType").value;
+      const amount = Number(document.getElementById("amount").value || 0);
+      const phone = document.getElementById("phone").value.trim() || null;
+      const balBeforeRaw = document.getElementById("balBefore").value;
+      const balAfterRaw = document.getElementById("balAfter").value;
+      const balBefore = balBeforeRaw === "" ? null : Number(balBeforeRaw);
+      const balAfter = balAfterRaw === "" ? null : Number(balAfterRaw);
+      const rawMsg = document.getElementById("rawMsg").value.trim();
+
+
+      if (!forceCancelled && amount <= 0 && balAfter === null) return;
+
+
+      const decision = decideStatusByBalance(balBefore, balAfter, amount, forceCancelled);
+      await addOp({
+        operator,
+        opType,
+        amount,
+        phone,
+        balBefore,
+        balAfter,
+        status: decision.status,
+        reason: decision.reason,
+        rawMsg,
+        createdAt: Date.now()
+      });
+
+
+      if (balAfter !== null && !forceCancelled) {
+        document.getElementById("balBefore").value = String(balAfter);
+      }
+      document.getElementById("amount").value = "";
+      document.getElementById("phone").value = "";
+      document.getElementById("balAfter").value = "";
+      document.getElementById("rawMsg").value = "";
+
+
+      await renderAll();
+    }
+
+
+    function startOfPeriod(period) {
+      const now = new Date();
+      if (period === "DAY") return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      if (period === "WEEK") {
+        const day = (now.getDay() + 6) % 7;
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate() - day).getTime();
+      }
+      if (period === "MONTH") return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      return new Date(now.getFullYear(), 0, 1).getTime();
+    }
+
+
+    async function renderAll() {
+      const period = document.getElementById("periodFilter").value;
+      const opFilter = document.getElementById("opFilter").value;
+      const minTs = startOfPeriod(period);
+      const all = await getAllOps();
+
+
+      const filtered = all.filter((item) => {
+        const matchTime = item.createdAt >= minTs;
+        const matchOp = opFilter === "ALL" || item.operator === opFilter;
+        return matchTime && matchOp;
+      });
+
+
+      let confirmedTotal = 0, depotTotal = 0, retraitTotal = 0, orangeCount = 0;
+      for (const item of filtered) {
+        if (item.status === "VERT") {
+          confirmedTotal += item.amount;
+          if (item.opType === "DEPOT") depotTotal += item.amount;
+          if (item.opType === "RETRAIT") retraitTotal += item.amount;
+        } else if (item.status === "ORANGE") {
+          orangeCount += 1;
+        }
+      }
+
+
+      document.getElementById("kpiConfirmed").textContent = `${confirmedTotal.toLocaleString("fr-FR")} FCFA`;
+      document.getElementById("kpiDepot").textContent = `${depotTotal.toLocaleString("fr-FR")} FCFA`;
+      document.getElementById("kpiRetrait").textContent = `${retraitTotal.toLocaleString("fr-FR")} FCFA`;
+      document.getElementById("kpiOrange").textContent = String(orangeCount);
+
+
+      const listEl = document.getElementById("txList");
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="muted">Aucune opération sur cette période.</div>`;
+        return;
+      }
+
+
+      listEl.innerHTML = filtered
+        .slice()
+        .reverse()
+        .map((item) => {
+          const dt = new Date(item.createdAt).toLocaleString("fr-FR");
+          return `
+            <div class="tx-item">
+              <div>
+                <span class="badge ${item.status}">${item.status}</span>
+                <strong>${item.operator} • ${item.opType}</strong>
+                — <strong>${item.amount.toLocaleString("fr-FR")} FCFA</strong>
+              </div>
+              <div class="muted">${dt}${item.phone ? " • " + item.phone : ""}</div>
+              <div class="muted">${item.reason}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+
+    document.getElementById("btnSave").addEventListener("click", () => saveOperation(false));
+    document.getElementById("btnCancelOp").addEventListener("click", () => saveOperation(true));
+    document.getElementById("periodFilter").addEventListener("change", renderAll);
+    document.getElementById("opFilter").addEventListener("change", renderAll);
+
+
+    renderAll();
+  </script>
+</body>
+</html>
