@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.kscor.cahiercabine",
+        "sha256_cert_fingerprints": ["36:94:3E:78:28:47:CF:DF:13:F8:F3:FA:91:1A:E2:CD:02:92:19:91:B1:B9:FA:CF:B9:7C:3B:BA:89:28:33:1A"]
+      }
+    }]
