@@ -2,7 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "com.kscor.cahiercabine",
-        "sha256_cert_fingerprints": ["36:94:3E:78:28:47:CF:DF:13:F8:F3:FA:91:1A:E2:CD:02:92:19:91:B1:B9:FA:CF:B9:7C:3B:BA:89:28:33:1A"]
+        "package_name": "com.kscor.cabinemomo",
+        "sha256_cert_fingerprints": ["58:E3:6F:C1:D3:2C:F0:C0:0D:D3:90:49:14:F4:D2:F8:CC:04:83:A3:78:CC:14:B0:0B:B0:08:59:6D:35:DC:B7"]
       }
     }]
