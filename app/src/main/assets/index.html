@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f59e0b" />
   <title>Gestion Cabine Momo Bénin</title>
   <style>
@@ -16,10 +16,6 @@
       --mtn: #f59e0b;
       --moov: #0284c7;
       --celtiis: #10b981;
-      --ok: #16a34a;
-      --warn: #d97706;
-      --bad: #dc2626;
-      --cancel: #64748b;
     }
 
     * {
@@ -33,6 +29,9 @@
       padding: 0;
       width: 100%;
       overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
       background: var(--bg);
       color: var(--text);
     }
@@ -46,6 +45,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      touch-action: pan-y;
     }
 
     .header {
@@ -109,6 +109,7 @@
       border-radius: 12px;
       padding: 10px;
       width: 100%;
+      touch-action: pan-y;
     }
 
     .section-title {
@@ -244,10 +245,9 @@
       border-radius: 999px;
       font-size: 0.64rem;
       font-weight: 700;
+      background: rgba(22,163,74,.2);
+      color: #4ade80;
     }
-
-    .st-AUTO { background: rgba(22,163,74,.2); color: #4ade80; }
-    .st-CANCEL { background: rgba(100,116,139,.25); color: #cbd5e1; }
 
     .muted {
       color: var(--muted);
@@ -264,7 +264,7 @@
       </div>
       <button class="small-btn" onclick="openAndroidAccessibility()">Auto-USSD</button>
     </div>
-    <div class="sub" id="netStatus">100% automatique • Enregistrement dès nouveau solde ou confirmation • Calendrier jour/jour</div>
+    <div class="sub" id="netStatus">Auto sans doublon • Calendrier jour/jour • Défilement fluide</div>
 
     <!-- Calendrier jour par jour -->
     <div class="card">
@@ -319,7 +319,7 @@
     <div class="card">
       <div class="section-title">
         <span>Flux automatique USSD / SMS</span>
-        <span class="status-pill st-AUTO" id="autoStateBadge">Écoute auto</span>
+        <span class="status-pill" id="autoStateBadge">Auto actif</span>
       </div>
 
       <div class="row2">
@@ -406,8 +406,13 @@
   <script>
     const DB_NAME = "gestion_cabine_momo_db";
     const STORE = "operations";
-    const BAL_STORE = "last_balances";
     const NETWORKS = ["MTN", "MOOV", "CELTIIS"];
+    const DEDUP_WINDOW_MS = 90000; // 90s pour fusionner l'écran USSD et le SMS de la même opération
+
+    let dbInstance = null;
+    let opsCache = [];
+    let renderScheduled = false;
+    let nativeQueue = Promise.resolve();
 
     function openAndroidAccessibility() {
       if (window.AndroidBridge && typeof window.AndroidBridge.openAccessibilitySettings === "function") {
@@ -436,66 +441,47 @@
       return `${dd}/${mm}/${yyyy}`;
     }
 
-    function openDb() {
+    function getDb() {
+      if (dbInstance) return Promise.resolve(dbInstance);
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 2);
+        const req = indexedDB.open(DB_NAME, 3);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains(STORE)) {
             db.createObjectStore(STORE, { keyPath: "id", autoIncrement: true });
           }
-          if (!db.objectStoreNames.contains(BAL_STORE)) {
-            db.createObjectStore(BAL_STORE, { keyPath: "operator" });
-          }
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function setLastBalance(operator, balance) {
-      if (balance === null || balance === undefined || isNaN(balance)) return;
-      const db = await openDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(BAL_STORE, "readwrite");
-        tx.objectStore(BAL_STORE).put({ operator, balance: Number(balance), updatedAt: Date.now() });
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    async function getLastBalances() {
-      const db = await openDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(BAL_STORE, "readonly");
-        const req = tx.objectStore(BAL_STORE).getAll();
         req.onsuccess = () => {
-          const map = {};
-          for (const row of (req.result || [])) map[row.operator] = Number(row.balance);
-          resolve(map);
+          dbInstance = req.result;
+          resolve(dbInstance);
         };
         req.onerror = () => reject(req.error);
       });
     }
 
-    async function addOp(record) {
-      const db = await openDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, "readwrite");
-        tx.objectStore(STORE).add(record);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    async function getAllOps() {
-      const db = await openDb();
+    async function loadAllOpsFromDb() {
+      const db = await getDb();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE, "readonly");
         const req = tx.objectStore(STORE).getAll();
-        req.onsuccess = () => resolve(req.result || []);
+        req.onsuccess = () => {
+          opsCache = req.result || [];
+          resolve(opsCache);
+        };
         req.onerror = () => reject(req.error);
       });
+    }
+
+    function putOpInDb(record) {
+      return getDb().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        const req = tx.objectStore(STORE).put(record);
+        req.onsuccess = () => {
+          record.id = req.result;
+          resolve(record);
+        };
+        req.onerror = () => reject(req.error);
+      }));
     }
 
     function fmtF(n) {
@@ -516,7 +502,7 @@
       const labeled = clean.match(/(?:nom(?:\s+du\s+client)?|client|b[eé]n[eé]ficiaire|titulaire|destinataire|exp[eé]diteur|par|vers|de)\s*[:\-]\s*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+(?:\s+[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+){1,3})/i);
       if (labeled) {
         const v = labeled[1].trim();
-        if (!/^(forfait|cr[eé]dit|d[eé]p[oô]t|retrait|solde|montant|mtn|moov|celtiis|fcfa)$/i.test(v)) {
+        if (!/^(forfait|cr[eé]dit|d[eé]p[oô]t|retrait|solde|montant|mtn|moov|celtiis|fcfa|envoy[eé]|vendu)$/i.test(v)) {
           return v;
         }
       }
@@ -524,15 +510,13 @@
       return pair ? pair[1].trim() : null;
     }
 
-    function hasSaleOrOperationConfirmation(text, opType) {
+    function hasConfirmation(text, opType) {
       const lower = (text || "").toLowerCase();
       if (!lower) return false;
-      const explicitConfirm = /(?:vous\s+avez\s+vendu|vente\s+(?:de\s+)?(?:forfait|cr[eé]dit|unit[eé]s?)?\s*(?:r[eé]ussie|effectu[eé]e|confirm[eé]e)?|forfait\s+(?:activ[eé]|envoy[eé]|vendu)|cr[eé]dit\s+(?:envoy[eé]|transf[eé]r[eé]|vendu)|d[eé]p[oô]t\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|retrait\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|transfert\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|transaction\s+(?:r[eé]ussie|effectu[eé]e|confirm[eé]e)|succ[eè]s)/i.test(lower);
-      if (explicitConfirm) return true;
-      if ((opType === "FORFAIT" || opType === "CREDIT") && /(?:vendu|forfait|cr[eé]dit|recharge)\s*:?\s*\d+/i.test(lower)) {
+      if (/(?:vous\s+avez\s+envoy[eé]|vous\s+avez\s+vendu|vente|forfait|cr[eé]dit|recharge|d[eé]p[oô]t|depot|retrait|transfert|r[eé]ussi|effectu[eé]|confirm[eé]|succ[eè]s)/i.test(lower)) {
         return true;
       }
-      return false;
+      return opType === "FORFAIT" || opType === "CREDIT" || opType === "DEPOT" || opType === "RETRAIT";
     }
 
     function detectFields(text) {
@@ -544,12 +528,18 @@
       else if (/\bmoov\b|\bflooz\b|\*855#|\*811#/i.test(lower)) operator = "MOOV";
       else if (/\bmtn\b|\bmomo\b|\*840#|mtn benin/i.test(lower)) operator = "MTN";
 
-      if (/\bretrait\b|d[eé]caissement|cash\s*out|\*811\*2\*2\*|\*855\*2\b/i.test(lower)) opType = "RETRAIT";
-      else if (/\bd[eé]p[oô]t\b|versement|transfert|cash\s*in|\*811\*1\*1\*1\*|\*855\*1\b/i.test(lower)) opType = "DEPOT";
-      else if (/\bforfait\b|internet|\bvolume\b|go pack|maxi|\*840\*1(23|72|73)\b/i.test(lower)) opType = "FORFAIT";
-      else if (/\bcr[eé]dit\b|\bcredit\b|recharge|\*811\*3\*2\*|\*855\*3\b/i.test(lower)) opType = "CREDIT";
+      // Règle stricte : dépôt -> DEPOT, retrait -> RETRAIT, sinon forfait/crédit/envoi -> FORFAIT ou CREDIT
+      if (/\bretrait\b|d[eé]caissement|cash\s*out/i.test(lower)) {
+        opType = "RETRAIT";
+      } else if (/\bd[eé]p[oô]t\b|versement|cash\s*in/i.test(lower)) {
+        opType = "DEPOT";
+      } else if (/\bforfait\b|internet|\bvolume\b|go\b|pack|maxi/i.test(lower)) {
+        opType = "FORFAIT";
+      } else if (/\bcr[eé]dit\b|\bcredit\b|recharge|vous\s+avez\s+envoy[eé]|envoy[eé]/i.test(lower)) {
+        opType = "CREDIT";
+      }
 
-      const amtMatch = clean.match(/(?:montant|vendu|depot|dépôt|retrait|transfert|forfait|credit|crédit)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)\b/i)
+      const amtMatch = clean.match(/(?:montant|envoy[eé]|vendu|depot|dépôt|retrait|transfert|forfait|credit|crédit)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?\b/i)
         || clean.match(/\b(\d[\d\s]*)\s*(?:F|FCFA)\b/i);
       if (amtMatch) amount = Number(amtMatch[1].replace(/\s+/g, ""));
 
@@ -568,12 +558,11 @@
         clientName = extractNameFromText(clean);
       }
 
-      const confirmedByMessage = hasSaleOrOperationConfirmation(clean, opType);
-
-      return { operator, opType, amount, balance, phone, clientName, confirmedByMessage };
+      const confirmed = hasConfirmation(clean, opType);
+      return { operator, opType, amount, balance, phone, clientName, confirmed };
     }
 
-    function setLivePreview({ phone, operator, opType, clientName, amount, balBefore, balAfter, dateLabel, rawText, cancelled }) {
+    function updatePreview({ phone, operator, opType, clientName, amount, balBefore, balAfter, dateLabel, rawText }) {
       if (phone) document.getElementById("phone").value = phone;
       if (operator) document.getElementById("operator").value = operator;
       if (opType) document.getElementById("opType").value = opType;
@@ -583,109 +572,127 @@
       document.getElementById("balAfter").value = (balAfter !== null && balAfter !== undefined && !isNaN(balAfter)) ? fmtF(balAfter) : "";
       if (dateLabel) document.getElementById("customDateTime").value = dateLabel;
       if (rawText) document.getElementById("rawMsg").value = rawText;
-
-      const badge = document.getElementById("autoStateBadge");
-      if (cancelled) {
-        badge.className = "status-pill st-CANCEL";
-        badge.textContent = "Annulé auto";
-      } else {
-        badge.className = "status-pill st-AUTO";
-        badge.textContent = "Auto validé";
-      }
     }
 
-    // Réception 100% automatique depuis Android (Accessibilité USSD + Récepteur SMS)
-    window.onNativeEvent = async function(payload) {
-      try {
-        const data = typeof payload === "string" ? JSON.parse(payload) : (payload || {});
-        const rawText = String(data.rawText || data.message || "").trim();
-        const parsed = detectFields(rawText);
-        const lastBals = await getLastBalances();
+    function findDuplicateIndex(newRecord) {
+      const now = newRecord.createdAt;
+      for (let i = opsCache.length - 1; i >= 0; i--) {
+        const prev = opsCache[i];
+        if (now - prev.createdAt > DEDUP_WINDOW_MS) break;
+        if (prev.opDate !== newRecord.opDate) continue;
 
-        const phone = String(data.phone || parsed.phone || "").trim();
-        const operator = data.operator || parsed.operator || detectNetworkByPhone(phone) || "MTN";
-        const opType = data.opType || parsed.opType || "DEPOT";
-        const amount = Number(data.amount !== undefined && data.amount !== null ? data.amount : (parsed.amount || 0));
+        const sameOpAndAmt = prev.operator === newRecord.operator &&
+          prev.opType === newRecord.opType &&
+          Number(prev.amount) === Number(newRecord.amount) &&
+          Number(newRecord.amount) > 0;
 
-        const hasExplicitNewBalance = (data.balAfter !== undefined && data.balAfter !== null && data.balAfter !== "") || (parsed.balance !== null);
-        const balAfter = hasExplicitNewBalance
-          ? Number(data.balAfter !== undefined && data.balAfter !== null && data.balAfter !== "" ? data.balAfter : parsed.balance)
-          : null;
+        const samePhoneAndAmt = newRecord.phone !== "—" &&
+          prev.phone === newRecord.phone &&
+          Number(prev.amount) === Number(newRecord.amount) &&
+          Number(newRecord.amount) > 0;
 
-        const balBefore = (data.balBefore !== undefined && data.balBefore !== null && data.balBefore !== "")
-          ? Number(data.balBefore)
-          : (lastBals[operator] !== undefined ? Number(lastBals[operator]) : null);
+        if (sameOpAndAmt || samePhoneAndAmt) {
+          return i;
+        }
+      }
+      return -1;
+    }
 
-        const clientName = (opType === "FORFAIT" || opType === "CREDIT")
-          ? "Client"
-          : (String(data.clientName || parsed.clientName || "").trim() || "—");
+    // Réception automatique depuis Android (USSD écran + SMS messagerie) sans doublon ni gel
+    window.onNativeEvent = function(payload) {
+      nativeQueue = nativeQueue.then(async () => {
+        try {
+          const data = typeof payload === "string" ? JSON.parse(payload) : (payload || {});
+          const rawText = String(data.rawText || data.message || "").trim();
+          const parsed = detectFields(rawText);
 
-        const isExplicitCancel = data.cancelled === true || /\b(annul[eé]|echec|[eé]chec|insuffisant|interrompu|refus[eé])\b/i.test(rawText);
-        const isConfirmed = Boolean(data.confirmed === true || parsed.confirmedByMessage === true);
+          const phone = String(data.phone || parsed.phone || "").trim();
+          const operator = data.operator || parsed.operator || detectNetworkByPhone(phone) || "MTN";
+          const opType = data.opType || parsed.opType || "DEPOT";
+          const amount = Number(data.amount !== undefined && data.amount !== null && data.amount !== "" ? data.amount : (parsed.amount || 0));
 
-        // Règle stricte : enregistrement automatique uniquement si nouveau solde reçu OU confirmation de vente/opération
-        const shouldCommit = !isExplicitCancel && amount > 0 && (hasExplicitNewBalance || isConfirmed);
+          const hasNewBalance = (data.balAfter !== undefined && data.balAfter !== null && data.balAfter !== "") || (parsed.balance !== null);
+          const balAfter = hasNewBalance
+            ? Number(data.balAfter !== undefined && data.balAfter !== null && data.balAfter !== "" ? data.balAfter : parsed.balance)
+            : null;
 
-        const now = new Date();
-        const timeStr = String(data.timeStr || `${String(now.getHours()).padStart(2, "0")}h${String(now.getMinutes()).padStart(2, "0")}`);
-        const opDate = String(data.opDate || document.getElementById("selectedDate").value || toIsoDate(now));
+          const balBefore = (data.balBefore !== undefined && data.balBefore !== null && data.balBefore !== "")
+            ? Number(data.balBefore)
+            : null;
 
-        setLivePreview({
-          phone: phone || "—",
-          operator,
-          opType,
-          clientName,
-          amount,
-          balBefore,
-          balAfter,
-          dateLabel: timeStr,
-          rawText,
-          cancelled: !shouldCommit
-        });
+          const clientName = (opType === "FORFAIT" || opType === "CREDIT")
+            ? "Client"
+            : (String(data.clientName || parsed.clientName || "").trim() || "—");
 
-        // Si un message arrive sans confirmation ni nouveau solde (ou annulé), il est annulé automatiquement (GRIS)
-        if (amount > 0 || rawText.length > 0) {
-          await addOp({
-            opDate,
+          const isConfirmed = Boolean(data.confirmed === true || parsed.confirmed === true || hasNewBalance);
+
+          const now = new Date();
+          const timeStr = String(data.timeStr || `${String(now.getHours()).padStart(2, "0")}h${String(now.getMinutes()).padStart(2, "0")}`);
+          const opDate = String(data.opDate || document.getElementById("selectedDate").value || toIsoDate(now));
+          const createdAt = Date.now();
+
+          updatePreview({
+            phone: phone || "—",
             operator,
             opType,
-            amount,
-            phone: phone || "—",
             clientName,
+            amount,
             balBefore,
             balAfter,
-            timeStr,
-            status: shouldCommit ? "VERT" : "GRIS",
-            createdAt: Date.now()
+            dateLabel: timeStr,
+            rawText
           });
 
-          if (shouldCommit && balAfter !== null && !isNaN(balAfter)) {
-            await setLastBalance(operator, balAfter);
+          // Enregistrement automatique uniquement si montant > 0 et (nouveau solde ou confirmation)
+          if (amount > 0 && isConfirmed) {
+            const candidate = {
+              opDate,
+              operator,
+              opType,
+              amount,
+              phone: phone || "—",
+              clientName,
+              balBefore,
+              balAfter,
+              timeStr,
+              createdAt
+            };
+
+            const dupIdx = findDuplicateIndex(candidate);
+            if (dupIdx !== -1) {
+              // Fusionne avec l'opération déjà capturée (ex: USSD + SMS du même paiement) pour éviter le double comptage
+              const existing = opsCache[dupIdx];
+              const merged = {
+                ...existing,
+                phone: existing.phone !== "—" ? existing.phone : candidate.phone,
+                clientName: (existing.opType === "FORFAIT" || existing.opType === "CREDIT")
+                  ? "Client"
+                  : (existing.clientName !== "—" ? existing.clientName : candidate.clientName),
+                balBefore: existing.balBefore !== null ? existing.balBefore : candidate.balBefore,
+                balAfter: candidate.balAfter !== null ? candidate.balAfter : existing.balAfter
+              };
+              const saved = await putOpInDb(merged);
+              opsCache[dupIdx] = saved;
+            } else {
+              const saved = await putOpInDb(candidate);
+              opsCache.push(saved);
+            }
+
+            scheduleRender();
           }
-
-          await renderAll();
+        } catch (e) {
+          console.error("onNativeEvent error:", e);
         }
-      } catch (e) {
-        console.error("onNativeEvent error:", e);
-      }
+      });
+      return nativeQueue;
     };
-
-    function getStartTimestamp(period) {
-      const now = new Date();
-      if (period === "DAY") return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-      if (period === "WEEK") return new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).getTime();
-      if (period === "MONTH") return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-      return new Date(now.getFullYear(), 0, 1).getTime();
-    }
 
     function matchesSelectedPeriod(item, selectedIso, mode) {
       const refDate = parseIsoDate(selectedIso);
       const itemIso = item.opDate || toIsoDate(new Date(item.createdAt || Date.now()));
       const itemDate = parseIsoDate(itemIso);
 
-      if (mode === "DAY") {
-        return itemIso === selectedIso;
-      }
+      if (mode === "DAY") return itemIso === selectedIso;
       if (mode === "WEEK") {
         const refStart = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() - ((refDate.getDay() + 6) % 7));
         const refEnd = new Date(refStart.getFullYear(), refStart.getMonth(), refStart.getDate() + 7);
@@ -697,21 +704,28 @@
       return itemDate.getFullYear() === refDate.getFullYear();
     }
 
-    async function renderAll() {
+    function scheduleRender() {
+      if (renderScheduled) return;
+      renderScheduled = true;
+      requestAnimationFrame(() => {
+        renderScheduled = false;
+        renderNow();
+      });
+    }
+
+    function renderNow() {
       const selectedIso = document.getElementById("selectedDate").value || toIsoDate();
       const mode = document.getElementById("viewMode").value;
-      const allOps = await getAllOps();
 
       document.getElementById("activeDateText").textContent = `Date sélectionnée : ${formatDisplayDate(selectedIso)}`;
-      document.getElementById("dbCountText").textContent = `${allOps.length} opération(s) en base`;
+      document.getElementById("dbCountText").textContent = `${opsCache.length} opération(s) en base`;
 
       const modeSel = document.getElementById("viewMode");
       const modeLabel = modeSel.options[modeSel.selectedIndex].text;
       document.getElementById("resumeScopeLabel").textContent = `${modeLabel} • ${formatDisplayDate(selectedIso)}`;
       document.getElementById("cahierTitle").textContent = `Opérations (${modeLabel}) • ${formatDisplayDate(selectedIso)}`;
 
-      const periodOps = allOps.filter(op => matchesSelectedPeriod(op, selectedIso, mode));
-      const validOps = periodOps.filter(op => op.status === "VERT");
+      const periodOps = opsCache.filter(op => matchesSelectedPeriod(op, selectedIso, mode));
 
       const stats = {};
       for (const net of NETWORKS) {
@@ -727,7 +741,7 @@
         };
       }
 
-      for (const item of validOps) {
+      for (const item of periodOps) {
         const s = stats[item.operator];
         if (!s) continue;
         const amt = Number(item.amount || 0);
@@ -819,13 +833,14 @@
         return;
       }
 
-      logBody.innerHTML = periodOps.slice().reverse().map(op => {
-        const isCancelled = op.status === "GRIS";
+      // Limite l'affichage DOM aux 120 dernières opérations de la période pour garder un défilement instantané
+      const sliceOps = periodOps.slice(-120).reverse();
+      logBody.innerHTML = sliceOps.map(op => {
         const opTypeLabel = op.opType === "DEPOT"
           ? "Dépôt"
           : (op.opType === "RETRAIT" ? "Retrait" : (op.opType === "FORFAIT" ? "Forfait" : "Crédit"));
         return `
-          <tr style="${isCancelled ? 'opacity:0.45; text-decoration:line-through;' : ''}">
+          <tr>
             <td style="text-align:left;"><strong>${op.phone}</strong></td>
             <td><span class="op-badge op-${op.operator}">${op.operator}</span></td>
             <td>${opTypeLabel}</td>
@@ -838,36 +853,44 @@
       }).join("");
     }
 
-    document.getElementById("btnPrevDay").addEventListener("click", async () => {
+    document.getElementById("btnPrevDay").addEventListener("click", () => {
       const d = parseIsoDate(document.getElementById("selectedDate").value);
       d.setDate(d.getDate() - 1);
       document.getElementById("selectedDate").value = toIsoDate(d);
-      await renderAll();
+      scheduleRender();
     });
 
-    document.getElementById("btnNextDay").addEventListener("click", async () => {
+    document.getElementById("btnNextDay").addEventListener("click", () => {
       const d = parseIsoDate(document.getElementById("selectedDate").value);
       d.setDate(d.getDate() + 1);
       document.getElementById("selectedDate").value = toIsoDate(d);
-      await renderAll();
+      scheduleRender();
     });
 
-    document.getElementById("btnToday").addEventListener("click", async () => {
+    document.getElementById("btnToday").addEventListener("click", () => {
       document.getElementById("selectedDate").value = toIsoDate();
-      await renderAll();
+      scheduleRender();
     });
 
-    document.getElementById("selectedDate").addEventListener("change", renderAll);
-    document.getElementById("viewMode").addEventListener("change", renderAll);
+    document.getElementById("selectedDate").addEventListener("change", scheduleRender);
+    document.getElementById("viewMode").addEventListener("change", scheduleRender);
 
-    window.addEventListener("pageshow", () => { renderAll(); });
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") renderAll();
+    window.addEventListener("pageshow", async () => {
+      await loadAllOpsFromDb();
+      renderNow();
+    });
+
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState === "visible") {
+        await loadAllOpsFromDb();
+        renderNow();
+      }
     });
 
     (async () => {
       document.getElementById("selectedDate").value = toIsoDate();
-      await renderAll();
+      await loadAllOpsFromDb();
+      renderNow();
     })();
   </script>
 </body>
