@@ -21,46 +21,62 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
-    
+
     .brand-container { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
     .brand-left { display: flex; align-items: center; gap: 10px; }
     .brand-logo { width: 32px; height: 32px; border-radius: 6px; }
     h1 { font-size: 1.15rem; margin: 0; }
+    h2 { font-size: 0.98rem; margin: 0 0 8px 0; }
     .sub { color: var(--muted); font-size: 0.82rem; margin-bottom: 12px; }
-    
+
     .grid { display: grid; gap: 10px; }
     .card { background: var(--card); border-radius: 12px; padding: 12px; }
-    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
     input, select, textarea, button {
       width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #334155;
-      background: #0f172a; color: var(--text); font-size: 0.92rem;
+      background: #0f172a; color: var(--text); font-size: 0.9rem;
     }
     button.primary { background: var(--mtn); color: #0f172a; font-weight: 700; border: none; cursor: pointer; }
     button.secondary { background: #334155; border: none; color: var(--text); cursor: pointer; }
     button.small-btn { width: auto; padding: 6px 10px; font-size: 0.78rem; background: #334155; border: none; }
-    
+
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .kpi { background: #0f172a; padding: 10px; border-radius: 10px; }
-    .kpi .v { font-size: 1rem; font-weight: 700; margin-top: 2px; }
-    
-    .net-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.8rem; }
-    .net-table th, .net-table td { padding: 7px 6px; text-align: right; border-bottom: 1px solid #334155; }
-    .net-table th:first-child, .net-table td:first-child { text-align: left; }
+    .kpi .v { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+
+    .table-wrap { overflow-x: auto; margin-top: 8px; }
+    .net-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; min-width: 820px; }
+    .net-table th, .net-table td { padding: 7px 6px; text-align: right; border-bottom: 1px solid #334155; vertical-align: top; }
+    .net-table th:first-child, .net-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; }
+    .net-table tfoot td { font-weight: 700; background: #0f172a; border-top: 2px solid #475569; }
+    .net-table tfoot td:first-child { background: #0f172a; }
+    .cnt-sub { display: block; color: var(--muted); font-size: 0.68rem; font-weight: 400; margin-top: 1px; }
+
     .in-val { color: #4ade80; font-weight: 600; }
     .out-val { color: #fbbf24; font-weight: 600; }
+    .cash-val { color: #38bdf8; font-weight: 600; }
+    .close-val { color: #c084fc; font-weight: 700; }
 
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+    .summary-box {
+      margin-top: 10px; background: #0f172a; border-radius: 10px; padding: 10px;
+      font-size: 0.8rem; line-height: 1.5; border-left: 3px solid var(--mtn);
+    }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
     .VERT { background: rgba(22,163,74,.2); color: #4ade80; }
     .ORANGE { background: rgba(217,119,6,.2); color: #fbbf24; }
     .ROUGE { background: rgba(220,38,38,.2); color: #f87171; }
     .GRIS { background: rgba(100,116,139,.25); color: #cbd5e1; }
-    
-    .tx-item { border-top: 1px solid #334155; padding: 10px 0; font-size: 0.86rem; }
+
+    .tx-item { border-top: 1px solid #334155; padding: 10px 0; font-size: 0.84rem; }
     .tx-item:first-child { border-top: none; }
-    .muted { color: var(--muted); font-size: 0.78rem; }
-    
-    .op-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: bold; margin-right: 4px; }
+    .tx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 4px; font-size: 0.78rem; }
+    .muted { color: var(--muted); font-size: 0.76rem; }
+    .saved-note { color: #4ade80; font-size: 0.76rem; margin-top: 6px; min-height: 18px; }
+
+    .op-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; margin-right: 4px; }
     .op-MTN { background-color: var(--mtn); color: #000; }
     .op-MOOV { background-color: var(--moov); color: #fff; }
     .op-CELTIIS { background-color: var(--celtiis); color: #fff; }
@@ -74,10 +90,10 @@
     </div>
     <button class="small-btn" id="btnAccessSettings" onclick="openAndroidAccessibility()">Activer Auto-USSD</button>
   </div>
-  <div class="sub" id="netStatus">Hors ligne • Écoute automatique USSD &amp; SMS prête</div>
+  <div class="sub" id="netStatus">Hors ligne • Cahier numérique + écoute auto USSD &amp; SMS</div>
 
   <div class="grid">
-    <!-- Bilan Global & Par Réseau -->
+    <!-- Bilan Global & Point de Fin de Journée Par Réseau -->
     <div class="card">
       <div class="row2" style="margin-bottom:8px;">
         <div>
@@ -101,31 +117,68 @@
       </div>
 
       <div class="kpis">
-        <div class="kpi"><div class="muted">Total Arrivées UV (Retraits)</div><div class="v in-val" id="kpiIn">0 F</div></div>
-        <div class="kpi"><div class="muted">Total Sorties UV (Dépôts/Forfaits)</div><div class="v out-val" id="kpiOut">0 F</div></div>
-        <div class="kpi"><div class="muted">Forfaits / Crédits inclus</div><div class="v" id="kpiForfait">0 F</div></div>
-        <div class="kpi"><div class="muted">À vérifier (ORANGE)</div><div class="v" id="kpiOrange">0</div></div>
+        <div class="kpi"><div class="muted">Reçu SIM (Retraits)</div><div class="v in-val" id="kpiIn">0 F</div></div>
+        <div class="kpi"><div class="muted">Sortie SIM (Dépôts/Forfaits/Crédit)</div><div class="v out-val" id="kpiOut">0 F</div></div>
+        <div class="kpi"><div class="muted">Solde Courant Fin de Période (UV)</div><div class="v close-val" id="kpiCaisseCourant">0 F</div></div>
+        <div class="kpi"><div class="muted">Caisse Physique Fin de Période</div><div class="v cash-val" id="kpiCaissePhysique">0 F</div></div>
       </div>
 
-      <table class="net-table">
-        <thead>
-          <tr>
-            <th>Réseau</th>
-            <th>Arrivées (UV+)</th>
-            <th>Sorties (UV-)</th>
-            <th>Solde Actuel</th>
-          </tr>
-        </thead>
-        <tbody id="networkSummaryBody">
-          <tr><td><span class="op-badge op-MTN">MTN</span></td><td class="in-val">0 F</td><td class="out-val">0 F</td><td>—</td></tr>
-          <tr><td><span class="op-badge op-MOOV">MOOV</span></td><td class="in-val">0 F</td><td class="out-val">0 F</td><td>—</td></tr>
-          <tr><td><span class="op-badge op-CELTIIS">CELTIIS</span></td><td class="in-val">0 F</td><td class="out-val">0 F</td><td>—</td></tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="net-table">
+          <thead>
+            <tr>
+              <th>Réseaux</th>
+              <th>Vente Crédit</th>
+              <th>Vente Forfait</th>
+              <th>Dépôts</th>
+              <th>Retraits</th>
+              <th>Sortie SIM</th>
+              <th>Reçu SIM</th>
+              <th>Fond Initial (UV / Cash)</th>
+              <th>Caisse Courant (Fin)</th>
+              <th>Caisse Physique (Fin)</th>
+            </tr>
+          </thead>
+          <tbody id="networkSummaryBody"></tbody>
+          <tfoot id="networkSummaryFoot"></tfoot>
+        </table>
+      </div>
+
+      <div class="summary-box" id="writtenSummaryBox">
+        Résumé des caisses en cours de chargement...
+      </div>
     </div>
 
-    <!-- Formulaire auto-rempli + manuel -->
+    <!-- Fond de Caisse Initial (Point de Fin de Journée) -->
     <div class="card">
+      <h2>Fond de caisse initial (Point de fin de journée)</h2>
+      <div class="row3">
+        <div>
+          <label>Réseau</label>
+          <select id="initOp">
+            <option value="MTN">MTN Bénin</option>
+            <option value="MOOV">Moov Bénin</option>
+            <option value="CELTIIS">Celtiis Bénin</option>
+          </select>
+        </div>
+        <div>
+          <label>Fond initial Courant / UV (FCFA)</label>
+          <input id="initCourant" type="number" inputmode="numeric" placeholder="Ex: 50000" />
+        </div>
+        <div>
+          <label>Fond initial Physique / Cash (FCFA)</label>
+          <input id="initPhysique" type="number" inputmode="numeric" placeholder="Ex: 100000" />
+        </div>
+      </div>
+      <div style="margin-top:8px;">
+        <button class="secondary" id="btnSaveInitCash">Enregistrer le fond de caisse de ce réseau</button>
+      </div>
+      <div class="saved-note" id="initCashStatus"></div>
+    </div>
+
+    <!-- Formulaire d'opération (Auto-rempli ou Manuel) -->
+    <div class="card">
+      <h2>Nouvelle opération (Cahier &amp; Auto-USSD/SMS)</h2>
       <div class="row2">
         <div>
           <label>Réseau / SIM</label>
@@ -136,35 +189,46 @@
           </select>
         </div>
         <div>
-          <label>Type d'opération</label>
+          <label>Opération</label>
           <select id="opType">
-            <option value="DEPOT">Dépôt (Sortie UV)</option>
-            <option value="RETRAIT">Retrait (Arrivée UV)</option>
-            <option value="FORFAIT">Forfait Internet / Appel</option>
-            <option value="CREDIT">Crédit de communication</option>
+            <option value="DEPOT">Dépôt</option>
+            <option value="RETRAIT">Retrait</option>
+            <option value="FORFAIT">Forfait</option>
+            <option value="CREDIT">Crédit</option>
           </select>
         </div>
       </div>
 
       <div class="row2" style="margin-top:8px;">
         <div>
-          <label>Montant (FCFA)</label>
-          <input id="amount" type="number" inputmode="numeric" placeholder="Auto ou manuel" />
+          <label>Numéro de téléphone</label>
+          <input id="phone" type="tel" placeholder="0167087123 / 22901..." />
         </div>
         <div>
-          <label>Numéro client</label>
-          <input id="phone" type="tel" placeholder="22901..." />
+          <label>Nom client (auto USSD/SMS ou "Client")</label>
+          <input id="clientName" type="text" placeholder="Ex: ASSOGBA Paulin" />
+        </div>
+      </div>
+
+      <div class="row2" style="margin-top:8px;">
+        <div>
+          <label>Montant (FCFA)</label>
+          <input id="amount" type="number" inputmode="numeric" placeholder="Ex: 3000" />
+        </div>
+        <div>
+          <label>Nouveau Solde APRÈS (FCFA)</label>
+          <input id="balAfter" type="number" inputmode="numeric" placeholder="Ex: 22000" />
         </div>
       </div>
 
       <div class="row2" style="margin-top:8px;">
         <div>
           <label>Solde AVANT (FCFA)</label>
-          <input id="balBefore" type="number" inputmode="numeric" placeholder="Solde avant" />
+          <input id="balBefore" type="number" inputmode="numeric" placeholder="Auto ou manuel" />
         </div>
         <div>
-          <label>Nouveau Solde APRÈS (FCFA)</label>
-          <input id="balAfter" type="number" inputmode="numeric" placeholder="Solde après" />
+          <label>Date et heure (optionnel)</label>
+          <input id="customDateTime" type="text" placeholder="Ex: 08/12/26 08h00 (auto si vide)" />
         </div>
       </div>
 
@@ -179,8 +243,9 @@
       </div>
     </div>
 
+    <!-- Cahier / Journal des opérations -->
     <div class="card">
-      <label>Journal des opérations (hors ligne)</label>
+      <h2>Cahier des opérations (hors ligne)</h2>
       <div id="txList"><div class="muted">Aucune opération enregistrée.</div></div>
     </div>
   </div>
@@ -197,8 +262,8 @@
     function updateOnlineBadge() {
       const el = document.getElementById("netStatus");
       el.textContent = navigator.onLine
-        ? "En ligne • Base locale + écoute auto USSD/SMS"
-        : "Hors ligne • Base locale + écoute auto USSD/SMS";
+        ? "En ligne • Cahier numérique + écoute auto USSD/SMS"
+        : "Hors ligne • Cahier numérique + écoute auto USSD/SMS";
     }
     window.addEventListener("online", updateOnlineBadge);
     window.addEventListener("offline", updateOnlineBadge);
@@ -207,10 +272,11 @@
     const DB_NAME = "gestion_cabine_momo_db";
     const STORE = "operations";
     const BAL_STORE = "last_balances";
+    const INIT_STORE = "opening_cash";
 
     function openDb() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 2);
+        const req = indexedDB.open(DB_NAME, 3);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains(STORE)) {
@@ -218,6 +284,9 @@
           }
           if (!db.objectStoreNames.contains(BAL_STORE)) {
             db.createObjectStore(BAL_STORE, { keyPath: "operator" });
+          }
+          if (!db.objectStoreNames.contains(INIT_STORE)) {
+            db.createObjectStore(INIT_STORE, { keyPath: "operator" });
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -250,6 +319,44 @@
       });
     }
 
+    async function setOpeningCash(operator, courant, physique) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(INIT_STORE, "readwrite");
+        tx.objectStore(INIT_STORE).put({
+          operator,
+          courant: Number(courant || 0),
+          physique: Number(physique || 0),
+          updatedAt: Date.now()
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getOpeningCashMap() {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(INIT_STORE, "readonly");
+        const req = tx.objectStore(INIT_STORE).getAll();
+        req.onsuccess = () => {
+          const map = {
+            MTN: { courant: 0, physique: 0 },
+            MOOV: { courant: 0, physique: 0 },
+            CELTIIS: { courant: 0, physique: 0 }
+          };
+          for (const row of (req.result || [])) {
+            map[row.operator] = {
+              courant: Number(row.courant || 0),
+              physique: Number(row.physique || 0)
+            };
+          }
+          resolve(map);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
     async function addOp(record) {
       const db = await openDb();
       return new Promise((resolve, reject) => {
@@ -270,10 +377,44 @@
       });
     }
 
+    function syncClientFieldByType() {
+      const opType = document.getElementById("opType").value;
+      const clientInput = document.getElementById("clientName");
+      if (opType === "FORFAIT" || opType === "CREDIT") {
+        clientInput.value = "Client";
+        clientInput.readOnly = true;
+      } else {
+        clientInput.readOnly = false;
+        if (clientInput.value.trim() === "Client") {
+          clientInput.value = "";
+        }
+      }
+    }
+
+    function extractClientNameFromText(text) {
+      const clean = (text || "").replace(/\s+/g, " ").trim();
+      if (!clean) return null;
+
+      const labeledMatch = clean.match(/(?:nom(?:\s+du\s+client)?|client|b[eé]n[eé]ficiaire|titulaire|destinataire|exp[eé]diteur|vers|de)\s*[:\-]\s*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+(?:\s+[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+){1,3})/i);
+      if (labeledMatch) {
+        const candidate = labeledMatch[1].trim();
+        if (!/^(forfait|cr[eé]dit|d[eé]p[oô]t|retrait|solde|montant|mtn|moov|celtiis|fcfa)$/i.test(candidate)) {
+          return candidate;
+        }
+      }
+
+      const upperPairMatch = clean.match(/\b([A-Z]{2,}(?:\s+[A-Z][a-zà-ÿ]+)+|[A-Z][a-zà-ÿ]+(?:\s+[A-Z]{2,})+)\b/);
+      if (upperPairMatch) {
+        return upperPairMatch[1].trim();
+      }
+
+      return null;
+    }
+
     function detectFieldsFromText(text) {
       const clean = (text || "").replace(/\s+/g, " ").trim();
       const lower = clean.toLowerCase();
-      let operator = null, opType = null, amount = null, balance = null, phone = null;
+      let operator = null, opType = null, amount = null, balance = null, phone = null, clientName = null;
 
       if (/\bceltiis\b|celtiis cash|\*737#/i.test(lower)) operator = "CELTIIS";
       else if (/\bmoov\b|\bflooz\b|\*855#|\*811#/i.test(lower)) operator = "MOOV";
@@ -294,7 +435,13 @@
       const phoneMatch = clean.match(/\b(22901\d{8}|229\d{8}|01\d{8}|\d{8})\b/);
       if (phoneMatch) phone = phoneMatch[1];
 
-      return { operator, opType, amount, balance, phone };
+      if (opType === "FORFAIT" || opType === "CREDIT") {
+        clientName = "Client";
+      } else {
+        clientName = extractClientNameFromText(clean);
+      }
+
+      return { operator, opType, amount, balance, phone, clientName };
     }
 
     async function parseMessageIntoFields(text) {
@@ -307,13 +454,24 @@
           document.getElementById("balBefore").value = String(lastBals[parsed.operator]);
         }
       }
-      if (parsed.opType) document.getElementById("opType").value = parsed.opType;
+      if (parsed.opType) {
+        document.getElementById("opType").value = parsed.opType;
+        syncClientFieldByType();
+      }
       if (parsed.amount && !document.getElementById("amount").value) document.getElementById("amount").value = String(parsed.amount);
       if (parsed.balance !== null && !document.getElementById("balAfter").value) document.getElementById("balAfter").value = String(parsed.balance);
       if (parsed.phone && !document.getElementById("phone").value) document.getElementById("phone").value = parsed.phone;
+
+      const currentType = document.getElementById("opType").value;
+      if (currentType === "FORFAIT" || currentType === "CREDIT") {
+        document.getElementById("clientName").value = "Client";
+      } else if (parsed.clientName && !document.getElementById("clientName").value.trim()) {
+        document.getElementById("clientName").value = parsed.clientName;
+      }
     }
 
     document.getElementById("rawMsg").addEventListener("input", (e) => parseMessageIntoFields(e.target.value));
+    document.getElementById("opType").addEventListener("change", syncClientFieldByType);
 
     document.getElementById("operator").addEventListener("change", async (e) => {
       const lastBals = await getLastBalances();
@@ -323,22 +481,54 @@
       }
     });
 
+    async function loadInitCashInputs(op) {
+      const map = await getOpeningCashMap();
+      const entry = map[op] || { courant: 0, physique: 0 };
+      document.getElementById("initCourant").value = String(entry.courant);
+      document.getElementById("initPhysique").value = String(entry.physique);
+    }
+
+    document.getElementById("initOp").addEventListener("change", async (e) => {
+      await loadInitCashInputs(e.target.value);
+      document.getElementById("initCashStatus").textContent = "";
+    });
+
+    document.getElementById("btnSaveInitCash").addEventListener("click", async () => {
+      const op = document.getElementById("initOp").value;
+      const courant = Number(document.getElementById("initCourant").value || 0);
+      const physique = Number(document.getElementById("initPhysique").value || 0);
+      await setOpeningCash(op, courant, physique);
+      document.getElementById("initCashStatus").textContent =
+        `Fond initial enregistré pour ${op} : Courant ${fmtF(courant)} • Physique ${fmtF(physique)}`;
+      await renderAll();
+    });
+
     function decideStatusByBalance(balBefore, balAfter, amount, opType, forceCancelled) {
       if (forceCancelled) return { status: "GRIS", reason: "Annulé par le gérant" };
       if (balBefore === null || balAfter === null) {
-        return { status: "ORANGE", reason: "Manque le Solde AVANT / APRÈS — à vérifier" };
+        return { status: "ORANGE", reason: "Solde AVANT ou APRÈS manquant — à vérifier" };
       }
 
       const delta = Math.abs(balAfter - balBefore);
       const isCorrectMovement = (opType === "RETRAIT") ? (balAfter >= balBefore) : (balAfter <= balBefore);
 
       if (amount > 0 && delta === amount && isCorrectMovement) {
-        return { status: "VERT", reason: `Confirmé par solde (${balBefore} ➔ ${balAfter})` };
+        return { status: "VERT", reason: `Confirmé par solde (${balBefore.toLocaleString("fr-FR")} ➔ ${balAfter.toLocaleString("fr-FR")})` };
       }
       if (delta === 0 && amount > 0) {
-        return { status: "ROUGE", reason: `Solde inchangé (${balAfter}) — opération non exécutée` };
+        return { status: "ROUGE", reason: `Solde inchangé (${balAfter.toLocaleString("fr-FR")}) — opération non exécutée` };
       }
-      return { status: "ORANGE", reason: `Écart détecté (attendu ${amount}, écart ${delta}) — à vérifier` };
+      return { status: "ORANGE", reason: `Écart détecté (montant ${amount.toLocaleString("fr-FR")}, écart ${delta.toLocaleString("fr-FR")}) — à vérifier` };
+    }
+
+    function formatDefaultDateTime(ts) {
+      const d = new Date(ts);
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yy = String(d.getFullYear()).slice(-2);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return `${dd}/${mm}/${yy} ${hh}h${min}`;
     }
 
     async function saveOperation(forceCancelled = false) {
@@ -346,11 +536,17 @@
       const opType = document.getElementById("opType").value;
       const amount = Number(document.getElementById("amount").value || 0);
       const phone = document.getElementById("phone").value.trim() || null;
+      const rawClient = document.getElementById("clientName").value.trim();
+      const clientName = (opType === "FORFAIT" || opType === "CREDIT")
+        ? "Client"
+        : (rawClient || "Non renseigné");
       const balBeforeRaw = document.getElementById("balBefore").value;
       const balAfterRaw = document.getElementById("balAfter").value;
       const balBefore = balBeforeRaw === "" ? null : Number(balBeforeRaw);
       const balAfter = balAfterRaw === "" ? null : Number(balAfterRaw);
+      const customDateTime = document.getElementById("customDateTime").value.trim();
       const rawMsg = document.getElementById("rawMsg").value.trim();
+      const createdAt = Date.now();
 
       if (!forceCancelled && amount <= 0 && balAfter === null) return;
 
@@ -361,12 +557,14 @@
         opType,
         amount,
         phone,
+        clientName,
         balBefore,
         balAfter,
+        dateLabel: customDateTime || formatDefaultDateTime(createdAt),
         status: decision.status,
         reason: decision.reason,
         rawMsg,
-        createdAt: Date.now()
+        createdAt
       });
 
       if (balAfter !== null && !forceCancelled && (decision.status === "VERT" || decision.status === "ORANGE")) {
@@ -378,13 +576,15 @@
 
       document.getElementById("amount").value = "";
       document.getElementById("phone").value = "";
+      document.getElementById("clientName").value = "";
       document.getElementById("balAfter").value = "";
+      document.getElementById("customDateTime").value = "";
       document.getElementById("rawMsg").value = "";
+      syncClientFieldByType();
 
       await renderAll();
     }
 
-    // Point d'entrée appelé automatiquement par Android (USSD Accessibilité ou SMS Receiver)
     window.onNativeEvent = async function(payload) {
       try {
         const data = typeof payload === "string" ? JSON.parse(payload) : payload;
@@ -402,16 +602,22 @@
           ? Number(data.balAfter)
           : (parsed.balance !== null ? Number(parsed.balance) : null);
 
-        // Pré-remplissage immédiat dès le début de la session USSD
+        const resolvedClient = (opType === "FORFAIT" || opType === "CREDIT")
+          ? "Client"
+          : (data.clientName || parsed.clientName || document.getElementById("clientName").value || "");
+
         document.getElementById("operator").value = operator;
-        if (opType) document.getElementById("opType").value = opType;
+        if (opType) {
+          document.getElementById("opType").value = opType;
+          syncClientFieldByType();
+        }
         if (amount > 0) document.getElementById("amount").value = String(amount);
         if (phone) document.getElementById("phone").value = phone;
+        if (resolvedClient) document.getElementById("clientName").value = resolvedClient;
         if (balBefore !== null) document.getElementById("balBefore").value = String(balBefore);
         if (balAfter !== null) document.getElementById("balAfter").value = String(balAfter);
         if (data.rawText) document.getElementById("rawMsg").value = data.rawText;
 
-        // Si un nouveau solde ou une confirmation finale est reçu, enregistrement automatique
         if (data.autoCommit === true && (amount > 0 || balAfter !== null)) {
           await saveOperation(false);
         }
@@ -431,12 +637,16 @@
       return new Date(now.getFullYear(), 0, 1).getTime();
     }
 
+    function fmtF(n) {
+      return `${Number(n || 0).toLocaleString("fr-FR")} F`;
+    }
+
     async function renderAll() {
       const period = document.getElementById("periodFilter").value;
       const opFilter = document.getElementById("opFilter").value;
       const minTs = startOfPeriod(period);
       const all = await getAllOps();
-      const lastBals = await getLastBalances();
+      const initMap = await getOpeningCashMap();
 
       const filtered = all.filter((item) => {
         const matchTime = item.createdAt >= minTs;
@@ -444,54 +654,140 @@
         return matchTime && matchOp;
       });
 
-      let totalIn = 0, totalOut = 0, forfaitTotal = 0, orangeCount = 0;
-      const byNet = {
-        MTN: { inAmt: 0, outAmt: 0 },
-        MOOV: { inAmt: 0, outAmt: 0 },
-        CELTIIS: { inAmt: 0, outAmt: 0 }
-      };
-
-      for (const item of filtered) {
-        if (item.status === "VERT") {
-          const net = byNet[item.operator] || { inAmt: 0, outAmt: 0 };
-          if (item.opType === "RETRAIT") {
-            totalIn += item.amount;
-            net.inAmt += item.amount;
-          } else {
-            totalOut += item.amount;
-            net.outAmt += item.amount;
-            if (item.opType === "FORFAIT" || item.opType === "CREDIT") {
-              forfaitTotal += item.amount;
-            }
-          }
-          byNet[item.operator] = net;
-        } else if (item.status === "ORANGE") {
-          orangeCount += 1;
-        }
+      const nets = ["MTN", "MOOV", "CELTIIS"];
+      const stats = {};
+      for (const n of nets) {
+        const init = initMap[n] || { courant: 0, physique: 0 };
+        stats[n] = {
+          creditAmt: 0, creditCnt: 0,
+          forfaitAmt: 0, forfaitCnt: 0,
+          depotAmt: 0, depotCnt: 0,
+          retraitAmt: 0, retraitCnt: 0,
+          sortieSim: 0,
+          recuSim: 0,
+          initCourant: init.courant,
+          initPhysique: init.physique,
+          netCourant: 0,
+          netPhysique: 0,
+          caisseCourant: init.courant,
+          caissePhysique: init.physique
+        };
       }
 
-      document.getElementById("kpiIn").textContent = `${totalIn.toLocaleString("fr-FR")} F`;
-      document.getElementById("kpiOut").textContent = `${totalOut.toLocaleString("fr-FR")} F`;
-      document.getElementById("kpiForfait").textContent = `${forfaitTotal.toLocaleString("fr-FR")} F`;
-      document.getElementById("kpiOrange").textContent = String(orangeCount);
+      for (const item of filtered) {
+        if (item.status !== "VERT") continue;
+        const s = stats[item.operator];
+        if (!s) continue;
+        const amt = Number(item.amount || 0);
 
-      const tbody = document.getElementById("networkSummaryBody");
-      tbody.innerHTML = ["MTN", "MOOV", "CELTIIS"].map((net) => {
-        const s = byNet[net];
-        const bal = lastBals[net] !== undefined ? `${lastBals[net].toLocaleString("fr-FR")} F` : "—";
+        if (item.opType === "CREDIT") {
+          s.creditAmt += amt;
+          s.creditCnt += 1;
+          s.sortieSim += amt;
+          s.netCourant -= amt;
+          s.netPhysique += amt;
+        } else if (item.opType === "FORFAIT") {
+          s.forfaitAmt += amt;
+          s.forfaitCnt += 1;
+          s.sortieSim += amt;
+          s.netCourant -= amt;
+          s.netPhysique += amt;
+        } else if (item.opType === "DEPOT") {
+          s.depotAmt += amt;
+          s.depotCnt += 1;
+          s.sortieSim += amt;
+          s.netCourant -= amt;
+          s.netPhysique += amt;
+        } else if (item.opType === "RETRAIT") {
+          s.retraitAmt += amt;
+          s.retraitCnt += 1;
+          s.recuSim += amt;
+          s.netCourant += amt;
+          s.netPhysique -= amt;
+        }
+
+        s.caisseCourant = s.initCourant + s.netCourant;
+        s.caissePhysique = s.initPhysique + s.netPhysique;
+      }
+
+      const tot = {
+        creditAmt: 0, creditCnt: 0,
+        forfaitAmt: 0, forfaitCnt: 0,
+        depotAmt: 0, depotCnt: 0,
+        retraitAmt: 0, retraitCnt: 0,
+        sortieSim: 0,
+        recuSim: 0,
+        initCourant: 0,
+        initPhysique: 0,
+        caisseCourant: 0,
+        caissePhysique: 0
+      };
+
+      const visibleNets = opFilter === "ALL" ? nets : [opFilter];
+      for (const n of visibleNets) {
+        const s = stats[n];
+        tot.creditAmt += s.creditAmt; tot.creditCnt += s.creditCnt;
+        tot.forfaitAmt += s.forfaitAmt; tot.forfaitCnt += s.forfaitCnt;
+        tot.depotAmt += s.depotAmt; tot.depotCnt += s.depotCnt;
+        tot.retraitAmt += s.retraitAmt; tot.retraitCnt += s.retraitCnt;
+        tot.sortieSim += s.sortieSim;
+        tot.recuSim += s.recuSim;
+        tot.initCourant += s.initCourant;
+        tot.initPhysique += s.initPhysique;
+        tot.caisseCourant += s.caisseCourant;
+        tot.caissePhysique += s.caissePhysique;
+      }
+
+      document.getElementById("kpiIn").textContent = fmtF(tot.recuSim);
+      document.getElementById("kpiOut").textContent = fmtF(tot.sortieSim);
+      document.getElementById("kpiCaisseCourant").textContent = fmtF(tot.caisseCourant);
+      document.getElementById("kpiCaissePhysique").textContent = fmtF(tot.caissePhysique);
+
+      document.getElementById("networkSummaryBody").innerHTML = visibleNets.map((net) => {
+        const s = stats[net];
         return `
           <tr>
             <td><span class="op-badge op-${net}">${net}</span></td>
-            <td class="in-val">+${s.inAmt.toLocaleString("fr-FR")} F</td>
-            <td class="out-val">-${s.outAmt.toLocaleString("fr-FR")} F</td>
-            <td><strong>${bal}</strong></td>
+            <td>${fmtF(s.creditAmt)}<span class="cnt-sub">Nb: ${s.creditCnt}</span></td>
+            <td>${fmtF(s.forfaitAmt)}<span class="cnt-sub">Nb: ${s.forfaitCnt}</span></td>
+            <td>${fmtF(s.depotAmt)}<span class="cnt-sub">Nb: ${s.depotCnt}</span></td>
+            <td>${fmtF(s.retraitAmt)}<span class="cnt-sub">Nb: ${s.retraitCnt}</span></td>
+            <td class="out-val">${fmtF(s.sortieSim)}</td>
+            <td class="in-val">${fmtF(s.recuSim)}</td>
+            <td>${fmtF(s.initCourant)}<span class="cnt-sub">Cash: ${fmtF(s.initPhysique)}</span></td>
+            <td class="close-val">${fmtF(s.caisseCourant)}</td>
+            <td class="cash-val">${fmtF(s.caissePhysique)}</td>
           </tr>
         `;
       }).join("");
 
+      document.getElementById("networkSummaryFoot").innerHTML = `
+        <tr>
+          <td>Totaux</td>
+          <td>${fmtF(tot.creditAmt)}<span class="cnt-sub">Nb: ${tot.creditCnt}</span></td>
+          <td>${fmtF(tot.forfaitAmt)}<span class="cnt-sub">Nb: ${tot.forfaitCnt}</span></td>
+          <td>${fmtF(tot.depotAmt)}<span class="cnt-sub">Nb: ${tot.depotCnt}</span></td>
+          <td>${fmtF(tot.retraitAmt)}<span class="cnt-sub">Nb: ${tot.retraitCnt}</span></td>
+          <td class="out-val">${fmtF(tot.sortieSim)}</td>
+          <td class="in-val">${fmtF(tot.recuSim)}</td>
+          <td>${fmtF(tot.initCourant)}<span class="cnt-sub">Cash: ${fmtF(tot.initPhysique)}</span></td>
+          <td class="close-val">${fmtF(tot.caisseCourant)}</td>
+          <td class="cash-val">${fmtF(tot.caissePhysique)}</td>
+        </tr>
+      `;
+
+      const writtenLines = visibleNets.map((net) => {
+        const s = stats[net];
+        return `• <strong>${net}</strong> : Fond init (${fmtF(s.initCourant)} UV / ${fmtF(s.initPhysique)} Cash) ➔ Fin : Caisse courant = <strong>${fmtF(s.caisseCourant)}</strong> | Caisse physique = <strong>${fmtF(s.caissePhysique)}</strong>`;
+      });
+      writtenLines.push(
+        `• <strong>Point global fin de période</strong> : Caisse courant = <strong>${fmtF(tot.caisseCourant)}</strong> | Caisse physique = <strong>${fmtF(tot.caissePhysique)}</strong> (Sortie SIM: ${fmtF(tot.sortieSim)}, Reçu SIM: ${fmtF(tot.recuSim)})`
+      );
+      document.getElementById("writtenSummaryBox").innerHTML = writtenLines.join("<br>");
+
       const listEl = document.getElementById("txList");
       if (!filtered.length) {
-        listEl.innerHTML = `<div class="muted">Aucune opération sur cette période.</div>`;
+        listEl.innerHTML = `<div class="muted">Aucune opération enregistrée sur cette période.</div>`;
         return;
       }
 
@@ -499,22 +795,23 @@
         .slice()
         .reverse()
         .map((item) => {
-          const dt = new Date(item.createdAt).toLocaleTimeString("fr-FR", {hour: '2-digit', minute:'2-digit', second:'2-digit'});
-          const dateLabel = new Date(item.createdAt).toLocaleDateString("fr-FR");
-          let balanceString = "Solde non renseigné";
-          if (item.balBefore !== null && item.balAfter !== null) {
-            balanceString = `Solde : ${item.balBefore.toLocaleString("fr-FR")} F ➔ ${item.balAfter.toLocaleString("fr-FR")} F`;
-          }
+          const when = item.dateLabel || formatDefaultDateTime(item.createdAt);
+          const afterText = item.balAfter !== null ? fmtF(item.balAfter) : "—";
+          const beforeText = item.balBefore !== null ? fmtF(item.balBefore) : "—";
           return `
             <div class="tx-item">
               <div>
                 <span class="badge ${item.status}">${item.status}</span>
                 <span class="op-badge op-${item.operator}">${item.operator}</span>
-                <strong>${item.opType}</strong> — <strong>${item.amount.toLocaleString("fr-FR")} FCFA</strong>
+                <strong>${item.opType}</strong> — <strong>${fmtF(item.amount)}</strong>
               </div>
-              <div class="muted">${dateLabel} à ${dt}${item.phone ? " • Client: " + item.phone : ""}</div>
-              <div class="muted" style="color: var(--text); font-weight: 500;">${balanceString}</div>
-              <div class="muted" style="font-style: italic;">➔ ${item.reason}</div>
+              <div class="tx-grid">
+                <div><span class="muted">Tél :</span> ${item.phone || "—"}</div>
+                <div><span class="muted">Nom / Client :</span> <strong>${item.clientName || "Client"}</strong></div>
+                <div><span class="muted">Nouveau solde :</span> <strong>${afterText}</strong> <span class="muted">(Avant: ${beforeText})</span></div>
+                <div><span class="muted">Date &amp; heure :</span> ${when}</div>
+              </div>
+              <div class="muted" style="font-style: italic; margin-top:4px;">➔ ${item.reason}</div>
             </div>
           `;
         })
@@ -527,6 +824,8 @@
     document.getElementById("opFilter").addEventListener("change", renderAll);
 
     (async () => {
+      syncClientFieldByType();
+      await loadInitCashInputs(document.getElementById("initOp").value);
       const lastBals = await getLastBalances();
       const op = document.getElementById("operator").value;
       if (lastBals[op] !== undefined) document.getElementById("balBefore").value = String(lastBals[op]);
