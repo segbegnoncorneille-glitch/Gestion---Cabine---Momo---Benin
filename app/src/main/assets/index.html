@@ -2,13 +2,15 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#f59e0b" />
   <title>Gestion Cabine Momo Bénin</title>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
+      --card-2: #0f172a;
+      --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
       --mtn: #f59e0b;
@@ -19,177 +21,422 @@
       --bad: #dc2626;
       --cancel: #64748b;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
 
-    .brand-container { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-    .brand-left { display: flex; align-items: center; gap: 10px; }
-    .brand-logo { width: 32px; height: 32px; border-radius: 6px; }
-    h1 { font-size: 1.15rem; margin: 0; }
-    h2 { font-size: 0.98rem; margin: 0 0 8px 0; }
-    .sub { color: var(--muted); font-size: 0.82rem; margin-bottom: 12px; }
-
-    .grid { display: grid; gap: 10px; }
-    .card { background: var(--card); border-radius: 12px; padding: 12px; }
-    label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
-    input, select, textarea, button {
-      width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #334155;
-      background: #0f172a; color: var(--text); font-size: 0.9rem;
-    }
-    button.primary { background: var(--mtn); color: #0f172a; font-weight: 700; border: none; cursor: pointer; }
-    button.secondary { background: #334155; border: none; color: var(--text); cursor: pointer; }
-    button.small-btn { width: auto; padding: 6px 10px; font-size: 0.78rem; background: #334155; border: none; }
-
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .kpi { background: #0f172a; padding: 10px; border-radius: 10px; }
-    .kpi .v { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
-
-    .table-wrap { overflow-x: auto; margin-top: 8px; }
-    .net-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; min-width: 820px; }
-    .net-table th, .net-table td { padding: 7px 6px; text-align: right; border-bottom: 1px solid #334155; vertical-align: top; }
-    .net-table th:first-child, .net-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; }
-    .net-table tfoot td { font-weight: 700; background: #0f172a; border-top: 2px solid #475569; }
-    .net-table tfoot td:first-child { background: #0f172a; }
-    .cnt-sub { display: block; color: var(--muted); font-size: 0.68rem; font-weight: 400; margin-top: 1px; }
-
-    .in-val { color: #4ade80; font-weight: 600; }
-    .out-val { color: #fbbf24; font-weight: 600; }
-    .cash-val { color: #38bdf8; font-weight: 600; }
-    .close-val { color: #c084fc; font-weight: 700; }
-
-    .summary-box {
-      margin-top: 10px; background: #0f172a; border-radius: 10px; padding: 10px;
-      font-size: 0.8rem; line-height: 1.5; border-left: 3px solid var(--mtn);
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 100%;
     }
 
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      padding: 10px;
+    }
+
+    .app {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      object-fit: cover;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.74rem;
+      margin-top: 2px;
+    }
+
+    button {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 7px 9px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    button.small-btn {
+      width: auto;
+      flex-shrink: 0;
+      padding: 6px 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #334155;
+      border: none;
+    }
+
+    button.primary {
+      background: var(--mtn);
+      color: #0f172a;
+      font-weight: 700;
+      border: none;
+      padding: 8px;
+    }
+
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+      border: none;
+      padding: 8px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 10px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .section-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.82rem;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 44px;
+    }
+
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 7px;
+    }
+
+    .row2:first-child {
+      margin-top: 0;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .kpi {
+      background: var(--card-2);
+      border-radius: 9px;
+      padding: 8px;
+      min-width: 0;
+    }
+
+    .kpi .k-lbl {
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+
+    .kpi .k-val {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    /* Tableau résumé compact tenant dans l'écran du téléphone */
+    .res-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-size: 0.63rem;
+      line-height: 1.15;
+    }
+
+    .res-table th,
+    .res-table td {
+      padding: 5px 2px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .res-table th {
+      color: var(--muted);
+      font-weight: 700;
+      background: var(--card-2);
+      font-size: 0.6rem;
+    }
+
+    .res-table th:first-child,
+    .res-table td:first-child {
+      text-align: left;
+      width: 14%;
+    }
+
+    .res-table tfoot td {
+      font-weight: 700;
+      background: var(--card-2);
+      border-top: 2px solid #475569;
+    }
+
+    .nb {
+      display: block;
+      font-size: 0.56rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-top: 1px;
+    }
+
+    .in-val { color: #4ade80; font-weight: 700; }
+    .out-val { color: #fbbf24; font-weight: 700; }
+    .cash-val { color: #38bdf8; font-weight: 700; }
+    .cur-val { color: #c084fc; font-weight: 700; }
+
+    .caisse-note {
+      margin-top: 8px;
+      background: var(--card-2);
+      border-left: 3px solid var(--mtn);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.72rem;
+      line-height: 1.4;
+    }
+
+    .caisse-note div + div {
+      margin-top: 3px;
+    }
+
+    .op-badge {
+      display: inline-block;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 0.58rem;
+      font-weight: 700;
+    }
+
+    .op-MTN { background: var(--mtn); color: #0f172a; }
+    .op-MOOV { background: var(--moov); color: #ffffff; }
+    .op-CELTIIS { background: var(--celtiis); color: #0f172a; }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 700;
+    }
+
     .VERT { background: rgba(22,163,74,.2); color: #4ade80; }
     .ORANGE { background: rgba(217,119,6,.2); color: #fbbf24; }
     .ROUGE { background: rgba(220,38,38,.2); color: #f87171; }
     .GRIS { background: rgba(100,116,139,.25); color: #cbd5e1; }
 
-    .tx-item { border-top: 1px solid #334155; padding: 10px 0; font-size: 0.84rem; }
-    .tx-item:first-child { border-top: none; }
-    .tx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 4px; font-size: 0.78rem; }
-    .muted { color: var(--muted); font-size: 0.76rem; }
-    .saved-note { color: #4ade80; font-size: 0.76rem; margin-top: 6px; min-height: 18px; }
+    /* Cahier des opérations compact type tableau */
+    .log-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-size: 0.65rem;
+      line-height: 1.2;
+    }
 
-    .op-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; margin-right: 4px; }
-    .op-MTN { background-color: var(--mtn); color: #000; }
-    .op-MOOV { background-color: var(--moov); color: #fff; }
-    .op-CELTIIS { background-color: var(--celtiis); color: #fff; }
+    .log-table th,
+    .log-table td {
+      padding: 5px 2px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      vertical-align: top;
+    }
+
+    .log-table th {
+      color: var(--muted);
+      background: var(--card-2);
+      font-size: 0.6rem;
+    }
+
+    .log-sub {
+      display: block;
+      font-size: 0.57rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.74rem;
+    }
   </style>
 </head>
 <body>
-  <div class="brand-container">
-    <div class="brand-left">
-      <img src="./icon1.png" alt="Logo" class="brand-logo" onerror="this.style.display='none'"/>
-      <h1>Gestion Cabine Momo Bénin</h1>
+  <div class="app">
+    <div>
+      <div class="header">
+        <div class="brand">
+          <img src="./icon1.png" alt="Logo" class="brand-logo" onerror="this.style.display='none'" />
+          <h1>Gestion Cabine Momo Bénin</h1>
+        </div>
+        <button class="small-btn" id="btnAccessSettings" onclick="openAndroidAccessibility()">Auto-USSD</button>
+      </div>
+      <div class="sub" id="netStatus">Hors ligne • Remplissage auto USSD/SMS • Cahier &amp; résumé</div>
     </div>
-    <button class="small-btn" id="btnAccessSettings" onclick="openAndroidAccessibility()">Activer Auto-USSD</button>
-  </div>
-  <div class="sub" id="netStatus">Hors ligne • Cahier numérique + écoute auto USSD &amp; SMS</div>
 
-  <div class="grid">
-    <!-- Bilan Global & Point de Fin de Journée Par Réseau -->
+    <!-- Période, Réseau, KPIs & Résumé -->
     <div class="card">
-      <div class="row2" style="margin-bottom:8px;">
+      <div class="filters">
         <div>
-          <label>Période du bilan</label>
+          <label for="periodFilter">Période</label>
           <select id="periodFilter">
-            <option value="DAY">Aujourd'hui (Jour)</option>
-            <option value="WEEK">Cette semaine</option>
-            <option value="MONTH">Ce mois</option>
-            <option value="YEAR">Cette année</option>
+            <option value="DAY">Jour</option>
+            <option value="WEEK">Semaine</option>
+            <option value="MONTH">Mois</option>
+            <option value="YEAR">Année</option>
           </select>
         </div>
         <div>
-          <label>Filtre réseau</label>
+          <label for="opFilter">Réseau</label>
           <select id="opFilter">
-            <option value="ALL">Tous les réseaux</option>
-            <option value="MTN">MTN Bénin</option>
-            <option value="MOOV">Moov Bénin</option>
-            <option value="CELTIIS">Celtiis Bénin</option>
+            <option value="ALL">Tous réseaux</option>
+            <option value="MTN">MTN</option>
+            <option value="MOOV">MOOV</option>
+            <option value="CELTIIS">CELTIIS</option>
           </select>
         </div>
       </div>
 
-      <div class="kpis">
-        <div class="kpi"><div class="muted">Reçu SIM (Retraits)</div><div class="v in-val" id="kpiIn">0 F</div></div>
-        <div class="kpi"><div class="muted">Sortie SIM (Dépôts/Forfaits/Crédit)</div><div class="v out-val" id="kpiOut">0 F</div></div>
-        <div class="kpi"><div class="muted">Solde Courant Fin de Période (UV)</div><div class="v close-val" id="kpiCaisseCourant">0 F</div></div>
-        <div class="kpi"><div class="muted">Caisse Physique Fin de Période</div><div class="v cash-val" id="kpiCaissePhysique">0 F</div></div>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="k-lbl">Reçu SIM (Retraits)</div>
+          <div class="k-val in-val" id="kpiRecuSim">0 F</div>
+        </div>
+        <div class="kpi">
+          <div class="k-lbl">Sortie SIM (Dép/Forf/Créd)</div>
+          <div class="k-val out-val" id="kpiSortieSim">0 F</div>
+        </div>
+        <div class="kpi">
+          <div class="k-lbl">Caisse Courant (UV)</div>
+          <div class="k-val cur-val" id="kpiCaisseCourant">0 F</div>
+        </div>
+        <div class="kpi">
+          <div class="k-lbl">Caisse Physique (Espèces)</div>
+          <div class="k-val cash-val" id="kpiCaissePhysique">0 F</div>
+        </div>
       </div>
 
-      <div class="table-wrap">
-        <table class="net-table">
-          <thead>
-            <tr>
-              <th>Réseaux</th>
-              <th>Vente Crédit</th>
-              <th>Vente Forfait</th>
-              <th>Dépôts</th>
-              <th>Retraits</th>
-              <th>Sortie SIM</th>
-              <th>Reçu SIM</th>
-              <th>Fond Initial (UV / Cash)</th>
-              <th>Caisse Courant (Fin)</th>
-              <th>Caisse Physique (Fin)</th>
-            </tr>
-          </thead>
-          <tbody id="networkSummaryBody"></tbody>
-          <tfoot id="networkSummaryFoot"></tfoot>
-        </table>
+      <div class="section-title">
+        <span>Résumé</span>
+        <span class="muted">Montant &amp; Nb</span>
       </div>
 
-      <div class="summary-box" id="writtenSummaryBox">
-        Résumé des caisses en cours de chargement...
-      </div>
+      <table class="res-table">
+        <thead>
+          <tr>
+            <th>Réseau</th>
+            <th>Crédit</th>
+            <th>Forfait</th>
+            <th>Dépôt</th>
+            <th>Retrait</th>
+            <th>Sortie SIM</th>
+            <th>Reçu SIM</th>
+          </tr>
+        </thead>
+        <tbody id="resumeBody"></tbody>
+        <tfoot id="resumeFoot"></tfoot>
+      </table>
+
+      <div class="caisse-note" id="caissesSummary"></div>
     </div>
 
-    <!-- Fond de Caisse Initial (Point de Fin de Journée) -->
+    <!-- Zones de réception automatique USSD / SMS (et secours manuel) -->
     <div class="card">
-      <h2>Fond de caisse initial (Point de fin de journée)</h2>
-      <div class="row3">
-        <div>
-          <label>Réseau</label>
-          <select id="initOp">
-            <option value="MTN">MTN Bénin</option>
-            <option value="MOOV">Moov Bénin</option>
-            <option value="CELTIIS">Celtiis Bénin</option>
-          </select>
-        </div>
-        <div>
-          <label>Fond initial Courant / UV (FCFA)</label>
-          <input id="initCourant" type="number" inputmode="numeric" placeholder="Ex: 50000" />
-        </div>
-        <div>
-          <label>Fond initial Physique / Cash (FCFA)</label>
-          <input id="initPhysique" type="number" inputmode="numeric" placeholder="Ex: 100000" />
-        </div>
+      <div class="section-title">
+        <span>Capture auto USSD / SMS</span>
+        <span class="muted">Spontané</span>
       </div>
-      <div style="margin-top:8px;">
-        <button class="secondary" id="btnSaveInitCash">Enregistrer le fond de caisse de ce réseau</button>
-      </div>
-      <div class="saved-note" id="initCashStatus"></div>
-    </div>
 
-    <!-- Formulaire d'opération (Auto-rempli ou Manuel) -->
-    <div class="card">
-      <h2>Nouvelle opération (Cahier &amp; Auto-USSD/SMS)</h2>
       <div class="row2">
         <div>
-          <label>Réseau / SIM</label>
-          <select id="operator">
-            <option value="MTN">MTN Bénin (*840#)</option>
-            <option value="MOOV">Moov Bénin (*855# / *811#)</option>
-            <option value="CELTIIS">Celtiis Bénin (*737#)</option>
-          </select>
+          <label for="phone">Numéro téléphone</label>
+          <input id="phone" type="tel" placeholder="0167087123" />
         </div>
         <div>
-          <label>Opération</label>
+          <label for="operator">Réseau</label>
+          <select id="operator">
+            <option value="MTN">MTN</option>
+            <option value="MOOV">MOOV</option>
+            <option value="CELTIIS">CELTIIS</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div>
+          <label for="opType">Opération</label>
           <select id="opType">
             <option value="DEPOT">Dépôt</option>
             <option value="RETRAIT">Retrait</option>
@@ -197,86 +444,82 @@
             <option value="CREDIT">Crédit</option>
           </select>
         </div>
+        <div>
+          <label for="clientName">Nom ("Client" si Forfait/Crédit)</label>
+          <input id="clientName" type="text" placeholder="Nom client" />
+        </div>
+      </div>
+
+      <div class="row2">
+        <div>
+          <label for="amount">Montant (FCFA)</label>
+          <input id="amount" type="number" inputmode="numeric" placeholder="0" />
+        </div>
+        <div>
+          <label for="balAfter">Nouveau solde (FCFA)</label>
+          <input id="balAfter" type="number" inputmode="numeric" placeholder="0" />
+        </div>
+      </div>
+
+      <div class="row2">
+        <div>
+          <label for="balBefore">Solde avant (auto)</label>
+          <input id="balBefore" type="number" inputmode="numeric" placeholder="Auto" />
+        </div>
+        <div>
+          <label for="customDateTime">Date &amp; heure (auto)</label>
+          <input id="customDateTime" type="text" placeholder="08/12/26 08h00" />
+        </div>
+      </div>
+
+      <div style="margin-top:7px;">
+        <label for="rawMsg">Flux USSD / SMS capturé</label>
+        <textarea id="rawMsg" rows="2" placeholder="Rempli automatiquement par le service Android..."></textarea>
       </div>
 
       <div class="row2" style="margin-top:8px;">
-        <div>
-          <label>Numéro de téléphone</label>
-          <input id="phone" type="tel" placeholder="0167087123 / 22901..." />
-        </div>
-        <div>
-          <label>Nom client (auto USSD/SMS ou "Client")</label>
-          <input id="clientName" type="text" placeholder="Ex: ASSOGBA Paulin" />
-        </div>
-      </div>
-
-      <div class="row2" style="margin-top:8px;">
-        <div>
-          <label>Montant (FCFA)</label>
-          <input id="amount" type="number" inputmode="numeric" placeholder="Ex: 3000" />
-        </div>
-        <div>
-          <label>Nouveau Solde APRÈS (FCFA)</label>
-          <input id="balAfter" type="number" inputmode="numeric" placeholder="Ex: 22000" />
-        </div>
-      </div>
-
-      <div class="row2" style="margin-top:8px;">
-        <div>
-          <label>Solde AVANT (FCFA)</label>
-          <input id="balBefore" type="number" inputmode="numeric" placeholder="Auto ou manuel" />
-        </div>
-        <div>
-          <label>Date et heure (optionnel)</label>
-          <input id="customDateTime" type="text" placeholder="Ex: 08/12/26 08h00 (auto si vide)" />
-        </div>
-      </div>
-
-      <div style="margin-top:8px;">
-        <label>Dernier message USSD / SMS capturé (ou collé)</label>
-        <textarea id="rawMsg" rows="2" placeholder="Rempli automatiquement par USSD / SMS..."></textarea>
-      </div>
-
-      <div class="row2" style="margin-top:10px;">
-        <button class="primary" id="btnSave">Enregistrer &amp; Vérifier</button>
-        <button class="secondary" id="btnCancelOp">Marquer Annulé (GRIS)</button>
+        <button class="primary" id="btnSave">Valider / Enregistrer</button>
+        <button class="secondary" id="btnCancelOp">Annuler (GRIS)</button>
       </div>
     </div>
 
-    <!-- Cahier / Journal des opérations -->
+    <!-- Cahier des opérations -->
     <div class="card">
-      <h2>Cahier des opérations (hors ligne)</h2>
-      <div id="txList"><div class="muted">Aucune opération enregistrée.</div></div>
+      <div class="section-title">
+        <span>Opérations du cahier</span>
+        <span class="muted" id="periodLabel">Jour</span>
+      </div>
+      <div id="txList"></div>
     </div>
   </div>
 
   <script>
+    const DB_NAME = "gestion_cabine_momo_db";
+    const STORE = "operations";
+    const BAL_STORE = "last_balances";
+    const NETWORKS = ["MTN", "MOOV", "CELTIIS"];
+
     function openAndroidAccessibility() {
       if (window.AndroidBridge && typeof window.AndroidBridge.openAccessibilitySettings === "function") {
         window.AndroidBridge.openAccessibilitySettings();
       } else {
-        alert("Ouvrez Paramètres > Accessibilité > Gestion Cabine Momo Bénin pour activer la lecture automatique USSD.");
+        alert("Ouvrez Paramètres > Accessibilité > Gestion Cabine Momo Bénin.");
       }
     }
 
     function updateOnlineBadge() {
       const el = document.getElementById("netStatus");
       el.textContent = navigator.onLine
-        ? "En ligne • Cahier numérique + écoute auto USSD/SMS"
-        : "Hors ligne • Cahier numérique + écoute auto USSD/SMS";
+        ? "En ligne • Hors ligne prêt • Écoute auto USSD/SMS"
+        : "Hors ligne • Base locale active • Écoute auto USSD/SMS";
     }
     window.addEventListener("online", updateOnlineBadge);
     window.addEventListener("offline", updateOnlineBadge);
     updateOnlineBadge();
 
-    const DB_NAME = "gestion_cabine_momo_db";
-    const STORE = "operations";
-    const BAL_STORE = "last_balances";
-    const INIT_STORE = "opening_cash";
-
     function openDb() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 3);
+        const req = indexedDB.open(DB_NAME, 2);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains(STORE)) {
@@ -285,9 +528,6 @@
           if (!db.objectStoreNames.contains(BAL_STORE)) {
             db.createObjectStore(BAL_STORE, { keyPath: "operator" });
           }
-          if (!db.objectStoreNames.contains(INIT_STORE)) {
-            db.createObjectStore(INIT_STORE, { keyPath: "operator" });
-          }
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -295,7 +535,7 @@
     }
 
     async function setLastBalance(operator, balance) {
-      if (balance === null || isNaN(balance)) return;
+      if (balance === null || balance === undefined || isNaN(balance)) return;
       const db = await openDb();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(BAL_STORE, "readwrite");
@@ -312,45 +552,7 @@
         const req = tx.objectStore(BAL_STORE).getAll();
         req.onsuccess = () => {
           const map = {};
-          for (const row of (req.result || [])) map[row.operator] = row.balance;
-          resolve(map);
-        };
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function setOpeningCash(operator, courant, physique) {
-      const db = await openDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(INIT_STORE, "readwrite");
-        tx.objectStore(INIT_STORE).put({
-          operator,
-          courant: Number(courant || 0),
-          physique: Number(physique || 0),
-          updatedAt: Date.now()
-        });
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    async function getOpeningCashMap() {
-      const db = await openDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(INIT_STORE, "readonly");
-        const req = tx.objectStore(INIT_STORE).getAll();
-        req.onsuccess = () => {
-          const map = {
-            MTN: { courant: 0, physique: 0 },
-            MOOV: { courant: 0, physique: 0 },
-            CELTIIS: { courant: 0, physique: 0 }
-          };
-          for (const row of (req.result || [])) {
-            map[row.operator] = {
-              courant: Number(row.courant || 0),
-              physique: Number(row.physique || 0)
-            };
-          }
+          for (const row of (req.result || [])) map[row.operator] = Number(row.balance);
           resolve(map);
         };
         req.onerror = () => reject(req.error);
@@ -377,41 +579,55 @@
       });
     }
 
-    function syncClientFieldByType() {
+    function fmtF(n) {
+      return `${Number(n || 0).toLocaleString("fr-FR")}F`;
+    }
+
+    function formatOpLabel(opType) {
+      if (opType === "DEPOT") return "Dépôt";
+      if (opType === "RETRAIT") return "Retrait";
+      if (opType === "FORFAIT") return "Forfait";
+      if (opType === "CREDIT") return "Crédit";
+      return opType;
+    }
+
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yy = String(d.getFullYear()).slice(-2);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return `${dd}/${mm}/${yy} ${hh}h${min}`;
+    }
+
+    function applyNameRule() {
       const opType = document.getElementById("opType").value;
-      const clientInput = document.getElementById("clientName");
+      const clientEl = document.getElementById("clientName");
       if (opType === "FORFAIT" || opType === "CREDIT") {
-        clientInput.value = "Client";
-        clientInput.readOnly = true;
-      } else {
-        clientInput.readOnly = false;
-        if (clientInput.value.trim() === "Client") {
-          clientInput.value = "";
-        }
+        clientEl.value = "Client";
+      } else if (clientEl.value.trim() === "Client") {
+        clientEl.value = "";
       }
     }
 
-    function extractClientNameFromText(text) {
+    function extractClientName(text) {
       const clean = (text || "").replace(/\s+/g, " ").trim();
       if (!clean) return null;
 
-      const labeledMatch = clean.match(/(?:nom(?:\s+du\s+client)?|client|b[eé]n[eé]ficiaire|titulaire|destinataire|exp[eé]diteur|vers|de)\s*[:\-]\s*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+(?:\s+[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+){1,3})/i);
-      if (labeledMatch) {
-        const candidate = labeledMatch[1].trim();
-        if (!/^(forfait|cr[eé]dit|d[eé]p[oô]t|retrait|solde|montant|mtn|moov|celtiis|fcfa)$/i.test(candidate)) {
-          return candidate;
+      const labeled = clean.match(/(?:nom(?:\s+du\s+client)?|client|b[eé]n[eé]ficiaire|titulaire|destinataire|exp[eé]diteur|vers|de)\s*[:\-]\s*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+(?:\s+[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+){1,3})/i);
+      if (labeled) {
+        const val = labeled[1].trim();
+        if (!/^(forfait|cr[eé]dit|d[eé]p[oô]t|retrait|solde|montant|mtn|moov|celtiis|fcfa)$/i.test(val)) {
+          return val;
         }
       }
 
-      const upperPairMatch = clean.match(/\b([A-Z]{2,}(?:\s+[A-Z][a-zà-ÿ]+)+|[A-Z][a-zà-ÿ]+(?:\s+[A-Z]{2,})+)\b/);
-      if (upperPairMatch) {
-        return upperPairMatch[1].trim();
-      }
-
-      return null;
+      const namePair = clean.match(/\b([A-Z]{2,}(?:\s+[A-Z][a-zà-ÿ]+)+|[A-Z][a-zà-ÿ]+(?:\s+[A-Z]{2,})+)\b/);
+      return namePair ? namePair[1].trim() : null;
     }
 
-    function detectFieldsFromText(text) {
+    function detectFields(text) {
       const clean = (text || "").replace(/\s+/g, " ").trim();
       const lower = clean.toLowerCase();
       let operator = null, opType = null, amount = null, balance = null, phone = null, clientName = null;
@@ -425,12 +641,12 @@
       else if (/\bforfait\b|internet|\bvolume\b|go pack|maxi|\*840\*1(23|72|73)\b/i.test(lower)) opType = "FORFAIT";
       else if (/\bcr[eé]dit\b|\bcredit\b|recharge|\*811\*3\*2\*|\*855\*3\b/i.test(lower)) opType = "CREDIT";
 
-      const amtMatch = clean.match(/(?:montant|depot|dépôt|retrait|transfert|de|forfait|credit|crédit)\s*:?\s*(\d+)\s*(?:F|FCFA)\b/i)
-        || clean.match(/\b(\d+)\s*(?:F|FCFA)\b/i);
-      if (amtMatch) amount = Number(amtMatch[1]);
+      const amtMatch = clean.match(/(?:montant|depot|dépôt|retrait|transfert|de|forfait|credit|crédit)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)\b/i)
+        || clean.match(/\b(\d[\d\s]*)\s*(?:F|FCFA)\b/i);
+      if (amtMatch) amount = Number(amtMatch[1].replace(/\s+/g, ""));
 
-      const balMatch = clean.match(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*(\d+)\s*(?:F|FCFA)?/i);
-      if (balMatch) balance = Number(balMatch[1]);
+      const balMatch = clean.match(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?/i);
+      if (balMatch) balance = Number(balMatch[1].replace(/\s+/g, ""));
 
       const phoneMatch = clean.match(/\b(22901\d{8}|229\d{8}|01\d{8}|\d{8})\b/);
       if (phoneMatch) phone = phoneMatch[1];
@@ -438,14 +654,14 @@
       if (opType === "FORFAIT" || opType === "CREDIT") {
         clientName = "Client";
       } else {
-        clientName = extractClientNameFromText(clean);
+        clientName = extractClientName(clean);
       }
 
       return { operator, opType, amount, balance, phone, clientName };
     }
 
-    async function parseMessageIntoFields(text) {
-      const parsed = detectFieldsFromText(text);
+    async function applyParsedText(text) {
+      const parsed = detectFields(text);
       const lastBals = await getLastBalances();
 
       if (parsed.operator) {
@@ -456,101 +672,64 @@
       }
       if (parsed.opType) {
         document.getElementById("opType").value = parsed.opType;
-        syncClientFieldByType();
+        applyNameRule();
       }
-      if (parsed.amount && !document.getElementById("amount").value) document.getElementById("amount").value = String(parsed.amount);
-      if (parsed.balance !== null && !document.getElementById("balAfter").value) document.getElementById("balAfter").value = String(parsed.balance);
-      if (parsed.phone && !document.getElementById("phone").value) document.getElementById("phone").value = parsed.phone;
+      if (parsed.amount && !document.getElementById("amount").value) {
+        document.getElementById("amount").value = String(parsed.amount);
+      }
+      if (parsed.balance !== null && !document.getElementById("balAfter").value) {
+        document.getElementById("balAfter").value = String(parsed.balance);
+      }
+      if (parsed.phone && !document.getElementById("phone").value) {
+        document.getElementById("phone").value = parsed.phone;
+      }
 
-      const currentType = document.getElementById("opType").value;
-      if (currentType === "FORFAIT" || currentType === "CREDIT") {
+      const activeType = document.getElementById("opType").value;
+      if (activeType === "FORFAIT" || activeType === "CREDIT") {
         document.getElementById("clientName").value = "Client";
       } else if (parsed.clientName && !document.getElementById("clientName").value.trim()) {
         document.getElementById("clientName").value = parsed.clientName;
       }
     }
 
-    document.getElementById("rawMsg").addEventListener("input", (e) => parseMessageIntoFields(e.target.value));
-    document.getElementById("opType").addEventListener("change", syncClientFieldByType);
-
-    document.getElementById("operator").addEventListener("change", async (e) => {
-      const lastBals = await getLastBalances();
-      const op = e.target.value;
-      if (lastBals[op] !== undefined) {
-        document.getElementById("balBefore").value = String(lastBals[op]);
-      }
-    });
-
-    async function loadInitCashInputs(op) {
-      const map = await getOpeningCashMap();
-      const entry = map[op] || { courant: 0, physique: 0 };
-      document.getElementById("initCourant").value = String(entry.courant);
-      document.getElementById("initPhysique").value = String(entry.physique);
-    }
-
-    document.getElementById("initOp").addEventListener("change", async (e) => {
-      await loadInitCashInputs(e.target.value);
-      document.getElementById("initCashStatus").textContent = "";
-    });
-
-    document.getElementById("btnSaveInitCash").addEventListener("click", async () => {
-      const op = document.getElementById("initOp").value;
-      const courant = Number(document.getElementById("initCourant").value || 0);
-      const physique = Number(document.getElementById("initPhysique").value || 0);
-      await setOpeningCash(op, courant, physique);
-      document.getElementById("initCashStatus").textContent =
-        `Fond initial enregistré pour ${op} : Courant ${fmtF(courant)} • Physique ${fmtF(physique)}`;
-      await renderAll();
-    });
-
-    function decideStatusByBalance(balBefore, balAfter, amount, opType, forceCancelled) {
-      if (forceCancelled) return { status: "GRIS", reason: "Annulé par le gérant" };
+    function decideStatus(balBefore, balAfter, amount, opType, forceCancelled) {
+      if (forceCancelled) return { status: "GRIS", reason: "Annulé" };
       if (balBefore === null || balAfter === null) {
-        return { status: "ORANGE", reason: "Solde AVANT ou APRÈS manquant — à vérifier" };
+        return { status: "ORANGE", reason: "Solde avant/après incomplet" };
       }
-
       const delta = Math.abs(balAfter - balBefore);
-      const isCorrectMovement = (opType === "RETRAIT") ? (balAfter >= balBefore) : (balAfter <= balBefore);
+      const validDirection = (opType === "RETRAIT") ? (balAfter >= balBefore) : (balAfter <= balBefore);
 
-      if (amount > 0 && delta === amount && isCorrectMovement) {
-        return { status: "VERT", reason: `Confirmé par solde (${balBefore.toLocaleString("fr-FR")} ➔ ${balAfter.toLocaleString("fr-FR")})` };
+      if (amount > 0 && delta === amount && validDirection) {
+        return { status: "VERT", reason: `Validé (${fmtF(balBefore)} -> ${fmtF(balAfter)})` };
       }
       if (delta === 0 && amount > 0) {
-        return { status: "ROUGE", reason: `Solde inchangé (${balAfter.toLocaleString("fr-FR")}) — opération non exécutée` };
+        return { status: "ROUGE", reason: `Solde inchangé (${fmtF(balAfter)})` };
       }
-      return { status: "ORANGE", reason: `Écart détecté (montant ${amount.toLocaleString("fr-FR")}, écart ${delta.toLocaleString("fr-FR")}) — à vérifier` };
-    }
-
-    function formatDefaultDateTime(ts) {
-      const d = new Date(ts);
-      const dd = String(d.getDate()).padStart(2, "0");
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
-      const yy = String(d.getFullYear()).slice(-2);
-      const hh = String(d.getHours()).padStart(2, "0");
-      const min = String(d.getMinutes()).padStart(2, "0");
-      return `${dd}/${mm}/${yy} ${hh}h${min}`;
+      return { status: "ORANGE", reason: `Écart détecté (${fmtF(delta)})` };
     }
 
     async function saveOperation(forceCancelled = false) {
       const operator = document.getElementById("operator").value;
       const opType = document.getElementById("opType").value;
       const amount = Number(document.getElementById("amount").value || 0);
-      const phone = document.getElementById("phone").value.trim() || null;
+      const phone = document.getElementById("phone").value.trim() || "—";
       const rawClient = document.getElementById("clientName").value.trim();
       const clientName = (opType === "FORFAIT" || opType === "CREDIT")
         ? "Client"
-        : (rawClient || "Non renseigné");
+        : (rawClient || "—");
+
       const balBeforeRaw = document.getElementById("balBefore").value;
       const balAfterRaw = document.getElementById("balAfter").value;
       const balBefore = balBeforeRaw === "" ? null : Number(balBeforeRaw);
       const balAfter = balAfterRaw === "" ? null : Number(balAfterRaw);
-      const customDateTime = document.getElementById("customDateTime").value.trim();
+      const customDate = document.getElementById("customDateTime").value.trim();
       const rawMsg = document.getElementById("rawMsg").value.trim();
       const createdAt = Date.now();
 
       if (!forceCancelled && amount <= 0 && balAfter === null) return;
 
-      const decision = decideStatusByBalance(balBefore, balAfter, amount, opType, forceCancelled);
+      const decision = decideStatus(balBefore, balAfter, amount, opType, forceCancelled);
 
       await addOp({
         operator,
@@ -560,7 +739,7 @@
         clientName,
         balBefore,
         balAfter,
-        dateLabel: customDateTime || formatDefaultDateTime(createdAt),
+        dateLabel: customDate || formatDateTime(createdAt),
         status: decision.status,
         reason: decision.reason,
         rawMsg,
@@ -570,26 +749,25 @@
       if (balAfter !== null && !forceCancelled && (decision.status === "VERT" || decision.status === "ORANGE")) {
         await setLastBalance(operator, balAfter);
         document.getElementById("balBefore").value = String(balAfter);
-      } else if (balBefore !== null && decision.status === "ROUGE") {
-        document.getElementById("balBefore").value = String(balBefore);
       }
 
-      document.getElementById("amount").value = "";
       document.getElementById("phone").value = "";
       document.getElementById("clientName").value = "";
+      document.getElementById("amount").value = "";
       document.getElementById("balAfter").value = "";
       document.getElementById("customDateTime").value = "";
       document.getElementById("rawMsg").value = "";
-      syncClientFieldByType();
+      applyNameRule();
 
       await renderAll();
     }
 
+    // Réception automatique depuis Kotlin (Accessibilité USSD + Récepteur SMS)
     window.onNativeEvent = async function(payload) {
       try {
-        const data = typeof payload === "string" ? JSON.parse(payload) : payload;
+        const data = typeof payload === "string" ? JSON.parse(payload) : (payload || {});
         const lastBals = await getLastBalances();
-        const parsed = detectFieldsFromText(data.rawText || "");
+        const parsed = detectFields(data.rawText || "");
 
         const operator = data.operator || parsed.operator || document.getElementById("operator").value;
         const opType = data.opType || parsed.opType || document.getElementById("opType").value;
@@ -602,18 +780,18 @@
           ? Number(data.balAfter)
           : (parsed.balance !== null ? Number(parsed.balance) : null);
 
-        const resolvedClient = (opType === "FORFAIT" || opType === "CREDIT")
+        const clientName = (opType === "FORFAIT" || opType === "CREDIT")
           ? "Client"
           : (data.clientName || parsed.clientName || document.getElementById("clientName").value || "");
 
         document.getElementById("operator").value = operator;
         if (opType) {
           document.getElementById("opType").value = opType;
-          syncClientFieldByType();
+          applyNameRule();
         }
-        if (amount > 0) document.getElementById("amount").value = String(amount);
         if (phone) document.getElementById("phone").value = phone;
-        if (resolvedClient) document.getElementById("clientName").value = resolvedClient;
+        if (clientName) document.getElementById("clientName").value = clientName;
+        if (amount > 0) document.getElementById("amount").value = String(amount);
         if (balBefore !== null) document.getElementById("balBefore").value = String(balBefore);
         if (balAfter !== null) document.getElementById("balAfter").value = String(balAfter);
         if (data.rawText) document.getElementById("rawMsg").value = data.rawText;
@@ -621,56 +799,48 @@
         if (data.autoCommit === true && (amount > 0 || balAfter !== null)) {
           await saveOperation(false);
         }
-      } catch (err) {
-        console.error("Erreur onNativeEvent:", err);
+      } catch (e) {
+        console.error("Erreur onNativeEvent:", e);
       }
     };
 
-    function startOfPeriod(period) {
+    function getStartTimestamp(period) {
       const now = new Date();
       if (period === "DAY") return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
       if (period === "WEEK") {
-        const day = (now.getDay() + 6) % 7;
-        return new Date(now.getFullYear(), now.getMonth(), now.getDate() - day).getTime();
+        const diff = (now.getDay() + 6) % 7;
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate() - diff).getTime();
       }
       if (period === "MONTH") return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
       return new Date(now.getFullYear(), 0, 1).getTime();
     }
 
-    function fmtF(n) {
-      return `${Number(n || 0).toLocaleString("fr-FR")} F`;
-    }
-
     async function renderAll() {
       const period = document.getElementById("periodFilter").value;
       const opFilter = document.getElementById("opFilter").value;
-      const minTs = startOfPeriod(period);
-      const all = await getAllOps();
-      const initMap = await getOpeningCashMap();
+      const minTs = getStartTimestamp(period);
+      const allOps = await getAllOps();
 
-      const filtered = all.filter((item) => {
-        const matchTime = item.createdAt >= minTs;
-        const matchOp = opFilter === "ALL" || item.operator === opFilter;
-        return matchTime && matchOp;
+      const periodSel = document.getElementById("periodFilter");
+      document.getElementById("periodLabel").textContent = periodSel.options[periodSel.selectedIndex].text;
+
+      const filtered = allOps.filter((op) => {
+        const okTime = op.createdAt >= minTs;
+        const okNet = opFilter === "ALL" || op.operator === opFilter;
+        return okTime && okNet;
       });
 
-      const nets = ["MTN", "MOOV", "CELTIIS"];
       const stats = {};
-      for (const n of nets) {
-        const init = initMap[n] || { courant: 0, physique: 0 };
-        stats[n] = {
+      for (const net of NETWORKS) {
+        stats[net] = {
           creditAmt: 0, creditCnt: 0,
           forfaitAmt: 0, forfaitCnt: 0,
           depotAmt: 0, depotCnt: 0,
           retraitAmt: 0, retraitCnt: 0,
           sortieSim: 0,
           recuSim: 0,
-          initCourant: init.courant,
-          initPhysique: init.physique,
-          netCourant: 0,
-          netPhysique: 0,
-          caisseCourant: init.courant,
-          caissePhysique: init.physique
+          caisseCourant: 0,
+          caissePhysique: 0
         };
       }
 
@@ -684,32 +854,30 @@
           s.creditAmt += amt;
           s.creditCnt += 1;
           s.sortieSim += amt;
-          s.netCourant -= amt;
-          s.netPhysique += amt;
+          s.caisseCourant -= amt;
+          s.caissePhysique += amt;
         } else if (item.opType === "FORFAIT") {
           s.forfaitAmt += amt;
           s.forfaitCnt += 1;
           s.sortieSim += amt;
-          s.netCourant -= amt;
-          s.netPhysique += amt;
+          s.caisseCourant -= amt;
+          s.caissePhysique += amt;
         } else if (item.opType === "DEPOT") {
           s.depotAmt += amt;
           s.depotCnt += 1;
           s.sortieSim += amt;
-          s.netCourant -= amt;
-          s.netPhysique += amt;
+          s.caisseCourant -= amt;
+          s.caissePhysique += amt;
         } else if (item.opType === "RETRAIT") {
           s.retraitAmt += amt;
           s.retraitCnt += 1;
           s.recuSim += amt;
-          s.netCourant += amt;
-          s.netPhysique -= amt;
+          s.caisseCourant += amt;
+          s.caissePhysique -= amt;
         }
-
-        s.caisseCourant = s.initCourant + s.netCourant;
-        s.caissePhysique = s.initPhysique + s.netPhysique;
       }
 
+      const visibleNets = opFilter === "ALL" ? NETWORKS : [opFilter];
       const tot = {
         creditAmt: 0, creditCnt: 0,
         forfaitAmt: 0, forfaitCnt: 0,
@@ -717,115 +885,129 @@
         retraitAmt: 0, retraitCnt: 0,
         sortieSim: 0,
         recuSim: 0,
-        initCourant: 0,
-        initPhysique: 0,
         caisseCourant: 0,
         caissePhysique: 0
       };
 
-      const visibleNets = opFilter === "ALL" ? nets : [opFilter];
-      for (const n of visibleNets) {
-        const s = stats[n];
+      for (const net of visibleNets) {
+        const s = stats[net];
         tot.creditAmt += s.creditAmt; tot.creditCnt += s.creditCnt;
         tot.forfaitAmt += s.forfaitAmt; tot.forfaitCnt += s.forfaitCnt;
         tot.depotAmt += s.depotAmt; tot.depotCnt += s.depotCnt;
         tot.retraitAmt += s.retraitAmt; tot.retraitCnt += s.retraitCnt;
         tot.sortieSim += s.sortieSim;
         tot.recuSim += s.recuSim;
-        tot.initCourant += s.initCourant;
-        tot.initPhysique += s.initPhysique;
         tot.caisseCourant += s.caisseCourant;
         tot.caissePhysique += s.caissePhysique;
       }
 
-      document.getElementById("kpiIn").textContent = fmtF(tot.recuSim);
-      document.getElementById("kpiOut").textContent = fmtF(tot.sortieSim);
+      document.getElementById("kpiRecuSim").textContent = fmtF(tot.recuSim);
+      document.getElementById("kpiSortieSim").textContent = fmtF(tot.sortieSim);
       document.getElementById("kpiCaisseCourant").textContent = fmtF(tot.caisseCourant);
       document.getElementById("kpiCaissePhysique").textContent = fmtF(tot.caissePhysique);
 
-      document.getElementById("networkSummaryBody").innerHTML = visibleNets.map((net) => {
+      document.getElementById("resumeBody").innerHTML = visibleNets.map((net) => {
         const s = stats[net];
         return `
           <tr>
             <td><span class="op-badge op-${net}">${net}</span></td>
-            <td>${fmtF(s.creditAmt)}<span class="cnt-sub">Nb: ${s.creditCnt}</span></td>
-            <td>${fmtF(s.forfaitAmt)}<span class="cnt-sub">Nb: ${s.forfaitCnt}</span></td>
-            <td>${fmtF(s.depotAmt)}<span class="cnt-sub">Nb: ${s.depotCnt}</span></td>
-            <td>${fmtF(s.retraitAmt)}<span class="cnt-sub">Nb: ${s.retraitCnt}</span></td>
+            <td>${fmtF(s.creditAmt)}<span class="nb">Nb: ${s.creditCnt}</span></td>
+            <td>${fmtF(s.forfaitAmt)}<span class="nb">Nb: ${s.forfaitCnt}</span></td>
+            <td>${fmtF(s.depotAmt)}<span class="nb">Nb: ${s.depotCnt}</span></td>
+            <td>${fmtF(s.retraitAmt)}<span class="nb">Nb: ${s.retraitCnt}</span></td>
             <td class="out-val">${fmtF(s.sortieSim)}</td>
             <td class="in-val">${fmtF(s.recuSim)}</td>
-            <td>${fmtF(s.initCourant)}<span class="cnt-sub">Cash: ${fmtF(s.initPhysique)}</span></td>
-            <td class="close-val">${fmtF(s.caisseCourant)}</td>
-            <td class="cash-val">${fmtF(s.caissePhysique)}</td>
           </tr>
         `;
       }).join("");
 
-      document.getElementById("networkSummaryFoot").innerHTML = `
+      document.getElementById("resumeFoot").innerHTML = `
         <tr>
           <td>Totaux</td>
-          <td>${fmtF(tot.creditAmt)}<span class="cnt-sub">Nb: ${tot.creditCnt}</span></td>
-          <td>${fmtF(tot.forfaitAmt)}<span class="cnt-sub">Nb: ${tot.forfaitCnt}</span></td>
-          <td>${fmtF(tot.depotAmt)}<span class="cnt-sub">Nb: ${tot.depotCnt}</span></td>
-          <td>${fmtF(tot.retraitAmt)}<span class="cnt-sub">Nb: ${tot.retraitCnt}</span></td>
+          <td>${fmtF(tot.creditAmt)}<span class="nb">Nb: ${tot.creditCnt}</span></td>
+          <td>${fmtF(tot.forfaitAmt)}<span class="nb">Nb: ${tot.forfaitCnt}</span></td>
+          <td>${fmtF(tot.depotAmt)}<span class="nb">Nb: ${tot.depotCnt}</span></td>
+          <td>${fmtF(tot.retraitAmt)}<span class="nb">Nb: ${tot.retraitCnt}</span></td>
           <td class="out-val">${fmtF(tot.sortieSim)}</td>
           <td class="in-val">${fmtF(tot.recuSim)}</td>
-          <td>${fmtF(tot.initCourant)}<span class="cnt-sub">Cash: ${fmtF(tot.initPhysique)}</span></td>
-          <td class="close-val">${fmtF(tot.caisseCourant)}</td>
-          <td class="cash-val">${fmtF(tot.caissePhysique)}</td>
         </tr>
       `;
 
-      const writtenLines = visibleNets.map((net) => {
+      const caissesLines = visibleNets.map((net) => {
         const s = stats[net];
-        return `• <strong>${net}</strong> : Fond init (${fmtF(s.initCourant)} UV / ${fmtF(s.initPhysique)} Cash) ➔ Fin : Caisse courant = <strong>${fmtF(s.caisseCourant)}</strong> | Caisse physique = <strong>${fmtF(s.caissePhysique)}</strong>`;
+        return `<div><span class="op-badge op-${net}">${net}</span> Caisse courant: <strong class="cur-val">${fmtF(s.caisseCourant)}</strong> • Caisse physique: <strong class="cash-val">${fmtF(s.caissePhysique)}</strong></div>`;
       });
-      writtenLines.push(
-        `• <strong>Point global fin de période</strong> : Caisse courant = <strong>${fmtF(tot.caisseCourant)}</strong> | Caisse physique = <strong>${fmtF(tot.caissePhysique)}</strong> (Sortie SIM: ${fmtF(tot.sortieSim)}, Reçu SIM: ${fmtF(tot.recuSim)})`
+      caissesLines.push(
+        `<div><strong>Total caisses</strong> : Courant <strong class="cur-val">${fmtF(tot.caisseCourant)}</strong> • Physique <strong class="cash-val">${fmtF(tot.caissePhysique)}</strong></div>`
       );
-      document.getElementById("writtenSummaryBox").innerHTML = writtenLines.join("<br>");
+      document.getElementById("caissesSummary").innerHTML = caissesLines.join("");
 
-      const listEl = document.getElementById("txList");
+      const txList = document.getElementById("txList");
       if (!filtered.length) {
-        listEl.innerHTML = `<div class="muted">Aucune opération enregistrée sur cette période.</div>`;
+        txList.innerHTML = `<div class="muted">Aucune opération sur cette période.</div>`;
         return;
       }
 
-      listEl.innerHTML = filtered
+      const rowsHtml = filtered
         .slice()
         .reverse()
         .map((item) => {
-          const when = item.dateLabel || formatDefaultDateTime(item.createdAt);
-          const afterText = item.balAfter !== null ? fmtF(item.balAfter) : "—";
-          const beforeText = item.balBefore !== null ? fmtF(item.balBefore) : "—";
+          const soldeText = item.balAfter !== null ? fmtF(item.balAfter) : "—";
+          const dtText = item.dateLabel || formatDateTime(item.createdAt);
           return `
-            <div class="tx-item">
-              <div>
-                <span class="badge ${item.status}">${item.status}</span>
+            <tr>
+              <td>
+                <strong>${item.phone || "—"}</strong>
+                <span class="log-sub">${item.clientName || "—"}</span>
+              </td>
+              <td>
                 <span class="op-badge op-${item.operator}">${item.operator}</span>
-                <strong>${item.opType}</strong> — <strong>${fmtF(item.amount)}</strong>
-              </div>
-              <div class="tx-grid">
-                <div><span class="muted">Tél :</span> ${item.phone || "—"}</div>
-                <div><span class="muted">Nom / Client :</span> <strong>${item.clientName || "Client"}</strong></div>
-                <div><span class="muted">Nouveau solde :</span> <strong>${afterText}</strong> <span class="muted">(Avant: ${beforeText})</span></div>
-                <div><span class="muted">Date &amp; heure :</span> ${when}</div>
-              </div>
-              <div class="muted" style="font-style: italic; margin-top:4px;">➔ ${item.reason}</div>
-            </div>
+                <span class="log-sub">${formatOpLabel(item.opType)}</span>
+              </td>
+              <td>
+                <strong>${fmtF(item.amount)}</strong>
+                <span class="badge ${item.status}">${item.status}</span>
+              </td>
+              <td>
+                <strong>${soldeText}</strong>
+                <span class="log-sub">${dtText}</span>
+              </td>
+            </tr>
           `;
         })
         .join("");
+
+      txList.innerHTML = `
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>Numéro / Nom</th>
+              <th>Réseau / Op.</th>
+              <th>Montant / État</th>
+              <th>Solde / Date</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
     }
 
+    document.getElementById("opType").addEventListener("change", applyNameRule);
+    document.getElementById("rawMsg").addEventListener("input", (e) => applyParsedText(e.target.value));
+    document.getElementById("operator").addEventListener("change", async (e) => {
+      const lastBals = await getLastBalances();
+      const op = e.target.value;
+      if (lastBals[op] !== undefined) {
+        document.getElementById("balBefore").value = String(lastBals[op]);
+      }
+    });
     document.getElementById("btnSave").addEventListener("click", () => saveOperation(false));
     document.getElementById("btnCancelOp").addEventListener("click", () => saveOperation(true));
     document.getElementById("periodFilter").addEventListener("change", renderAll);
     document.getElementById("opFilter").addEventListener("change", renderAll);
 
     (async () => {
-      syncClientFieldByType();
-      await loadInitCashInputs(document.getElementById("initOp").value);
+      applyNameRule();
       const lastBals = await getLastBalances();
       const op = document.getElementById("operator").value;
       if (lastBals[op] !== undefined) document.getElementById("balBefore").value = String(lastBals[op]);
