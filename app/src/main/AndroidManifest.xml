@@ -10,7 +10,8 @@
     <application
         android:allowBackup="true"
         android:label="Gestion Cabine Momo Bénin"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CabineMomo">
 
         <activity
             android:name=".MainActivity"
