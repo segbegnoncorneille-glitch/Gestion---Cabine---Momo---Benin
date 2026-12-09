@@ -328,9 +328,9 @@
     const DB_NAME = "gestion_cabine_momo_db";
     const STORE = "operations";
     const NETWORKS = ["MTN", "MOOV", "CELTIIS"];
-    const SESSION_TTL_MS = 120000;
+    const SESSION_TTL_MS = 90000;
     const DEDUP_WINDOW_MS = 90000;
-    const MAX_LIVE_SMS_AGE_MS = 180000; // Ignore tout SMS ancien (historique / boîte de réception)
+    const MAX_LIVE_SMS_AGE_MS = 180000;
 
     let dbInstance = null;
     let opsCache = [];
@@ -344,7 +344,8 @@
       phone: "",
       clientName: "",
       amount: 0,
-      lastSeenAt: 0
+      lastSeenAt: 0,
+      committedRecordId: null
     };
 
     function openAndroidAccessibility() {
@@ -361,7 +362,8 @@
         phone: "",
         clientName: "",
         amount: 0,
-        lastSeenAt: 0
+        lastSeenAt: 0,
+        committedRecordId: null
       };
       updateSessionPill();
     }
@@ -486,18 +488,24 @@
       return topup || selfBal;
     }
 
+    function isNoiseOrContactName(name) {
+      if (!name) return true;
+      return /(?:agenda|acontach|contact|r[eé]pertoire|appel|r[eé]cents|manqu[eé]s|clavier|param[eè]tres|message|bo[îi]te|ussd|momo|mtn|moov|celtiis|solde|montant|frais)/i.test(name);
+    }
+
     function extractNameFromText(text) {
       const clean = (text || "").replace(/\s+/g, " ").trim();
       if (!clean) return null;
       const labeled = clean.match(/(?:nom(?:\s+du\s+client)?|client|b[eé]n[eé]ficiaire|titulaire|destinataire|exp[eé]diteur|par|vers|de)\s*[:\-]\s*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+(?:\s+[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+){1,3})/i);
       if (labeled) {
         const v = labeled[1].trim();
-        if (!/^(forfait|cr[eé]dit|d[eé]p[oô]t|retrait|solde|montant|mtn|moov|celtiis|fcfa|envoy[eé]|vendu|paiement)$/i.test(v)) {
-          return v;
-        }
+        if (!isNoiseOrContactName(v)) return v;
       }
       const pair = clean.match(/\b([A-Z]{2,}(?:\s+[A-Z][a-zà-ÿ]+)+|[A-Z][a-zà-ÿ]+(?:\s+[A-Z]{2,})+)\b/);
-      return pair ? pair[1].trim() : null;
+      if (pair && !isNoiseOrContactName(pair[1])) {
+        return pair[1].trim();
+      }
+      return null;
     }
 
     function isConfirmedResult(text, opType, hasNewBalance, isSms) {
@@ -529,15 +537,6 @@
         else if (/\bcr[eé]dit\b|\bcredit\b|recharge|vous\s+avez\s+envoy[eé]|envoy[eé]/i.test(lower)) opType = "CREDIT";
       }
 
-      let amount = 0;
-      if (data.amount !== undefined && data.amount !== null && data.amount !== "") {
-        amount = Number(data.amount);
-      } else {
-        const amtMatch = clean.match(/(?:montant|envoy[eé]|vendu|paiement|depot|dépôt|retrait|transfert|forfait|credit|crédit)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?\b/i)
-          || clean.match(/\b(\d[\d\s]*)\s*(?:F|FCFA)\b/i);
-        if (amtMatch) amount = Number(amtMatch[1].replace(/\s+/g, ""));
-      }
-
       let balance = null;
       const hasExplicitBal = data.balAfter !== undefined && data.balAfter !== null && data.balAfter !== "";
       if (hasExplicitBal) {
@@ -545,6 +544,17 @@
       } else {
         const balMatch = clean.match(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?/i);
         if (balMatch) balance = Number(balMatch[1].replace(/\s+/g, ""));
+      }
+
+      let amount = 0;
+      if (data.amount !== undefined && data.amount !== null && data.amount !== "") {
+        amount = Number(data.amount);
+      } else {
+        // Cherche en priorité un montant d'opération explicite (évite de confondre un solde avec le montant)
+        const withoutSolde = clean.replace(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*\d[\d\s]*(?:F|FCFA)?/gi, " ");
+        const amtMatch = withoutSolde.match(/(?:montant|envoy[eé]|vendu|paiement|depot|dépôt|retrait|transfert|forfait|credit|crédit)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?\b/i)
+          || withoutSolde.match(/\b(\d[\d\s]*)\s*(?:F|FCFA)\b/i);
+        if (amtMatch) amount = Number(amtMatch[1].replace(/\s+/g, ""));
       }
 
       let phone = normalizeBeninPhone(data.phone || "");
@@ -560,7 +570,12 @@
       if (opType === "FORFAIT" || opType === "CREDIT") {
         clientName = "Client";
       } else {
-        clientName = (data.clientName ? String(data.clientName).trim() : null) || extractNameFromText(clean);
+        const candidateName = data.clientName ? String(data.clientName).trim() : null;
+        if (candidateName && !isNoiseOrContactName(candidateName)) {
+          clientName = candidateName;
+        } else {
+          clientName = extractNameFromText(clean);
+        }
       }
 
       const failed = isFailedOrCancelledText(clean) || data.cancelled === true;
@@ -599,21 +614,26 @@
           Number(prev.amount) === Number(newRecord.amount) &&
           Number(newRecord.amount) > 0;
 
-        if (sameOpAndAmt || samePhoneAndAmt) {
+        // Même opération sur le même numéro dans la même minute (évite les rafraîchissements d'écran USSD)
+        const sameSessionBurst = newRecord.phone !== "—" &&
+          prev.phone === newRecord.phone &&
+          prev.operator === newRecord.operator &&
+          prev.opType === newRecord.opType &&
+          prev.timeStr === newRecord.timeStr;
+
+        if (sameOpAndAmt || samePhoneAndAmt || sameSessionBurst) {
           return i;
         }
       }
       return -1;
     }
 
-    // Réception automatique depuis Kotlin (USSD écran + SMS entrant uniquement)
     window.onNativeEvent = function(payload) {
       nativeQueue = nativeQueue.then(async () => {
         try {
           const data = typeof payload === "string" ? JSON.parse(payload) : (payload || {});
           const nowMs = Date.now();
 
-          // Rejette tout SMS ancien (ex: lecture d'historique ou SMS déjà présent dans la boîte)
           const msgTs = Number(data.timestamp || data.msgTimestamp || nowMs);
           if (String(data.source || "").toUpperCase() === "SMS" && (nowMs - msgTs > MAX_LIVE_SMS_AGE_MS || msgTs > nowMs + 5000)) {
             return;
@@ -631,7 +651,6 @@
             return;
           }
 
-          // Démarre une fiche USSD en mémoire dès qu'un code USSD réseau (*840#, *855#, *811#, *737#) apparaît
           if (parsed.startNet) {
             if (!draftSession.active || draftSession.operator !== parsed.startNet) {
               draftSession = {
@@ -641,14 +660,14 @@
                 phone: "",
                 clientName: "",
                 amount: 0,
-                lastSeenAt: nowMs
+                lastSeenAt: nowMs,
+                committedRecordId: null
               };
             } else {
               draftSession.lastSeenAt = nowMs;
             }
           }
 
-          // Sans session USSD active et sans SMS entrant récent confirmé, on ne fait rien
           if (!draftSession.active && !parsed.isSms) {
             updateSessionPill();
             return;
@@ -665,12 +684,13 @@
             if (parsed.opType) draftSession.opType = parsed.opType;
             if (parsed.phone && parsed.phone.startsWith("01")) draftSession.phone = parsed.phone;
             if (parsed.amount > 0) draftSession.amount = parsed.amount;
-            if (parsed.clientName && parsed.clientName !== "Client") draftSession.clientName = parsed.clientName;
+            if (parsed.clientName && parsed.clientName !== "Client" && !isNoiseOrContactName(parsed.clientName)) {
+              draftSession.clientName = parsed.clientName;
+            }
           }
 
           updateSessionPill();
 
-          // N'écrit dans le cahier que lorsqu'il y a une confirmation réelle (SMS ou confirmation explicite)
           const amount = parsed.amount > 0 ? parsed.amount : (draftSession.active ? draftSession.amount : 0);
           if (amount > 0 && parsed.confirmed) {
             const phone = parsed.phone || (draftSession.active ? draftSession.phone : "") || "—";
@@ -696,25 +716,35 @@
               createdAt: nowMs
             };
 
-            const dupIdx = findDuplicateIndex(candidate);
-            if (dupIdx !== -1) {
-              const existing = opsCache[dupIdx];
+            let targetIdx = -1;
+            if (draftSession.committedRecordId !== null) {
+              targetIdx = opsCache.findIndex(r => r.id === draftSession.committedRecordId);
+            }
+            if (targetIdx === -1) {
+              targetIdx = findDuplicateIndex(candidate);
+            }
+
+            if (targetIdx !== -1) {
+              const existing = opsCache[targetIdx];
               const merged = {
                 ...existing,
-                phone: (existing.phone && existing.phone !== "—") ? existing.phone : candidate.phone,
+                phone: (candidate.phone && candidate.phone !== "—") ? candidate.phone : existing.phone,
                 opType: (existing.opType === "FORFAIT" || existing.opType === "DEPOT" || existing.opType === "RETRAIT")
                   ? existing.opType
                   : candidate.opType,
+                amount: parsed.isSms && parsed.amount > 0 ? parsed.amount : (existing.amount || candidate.amount),
                 clientName: (existing.opType === "FORFAIT" || existing.opType === "CREDIT" || candidate.opType === "FORFAIT" || candidate.opType === "CREDIT")
                   ? "Client"
-                  : ((existing.clientName && existing.clientName !== "—") ? existing.clientName : candidate.clientName),
+                  : ((candidate.clientName && candidate.clientName !== "—") ? candidate.clientName : existing.clientName),
                 balAfter: candidate.balAfter !== null ? candidate.balAfter : existing.balAfter
               };
               const saved = await putOpInDb(merged);
-              opsCache[dupIdx] = saved;
+              opsCache[targetIdx] = saved;
+              draftSession.committedRecordId = saved.id;
             } else {
               const saved = await putOpInDb(candidate);
               opsCache.push(saved);
+              draftSession.committedRecordId = saved.id;
             }
 
             if (parsed.isSms) {
@@ -881,12 +911,13 @@
         const opTypeLabel = op.opType === "DEPOT"
           ? "Dépôt"
           : (op.opType === "RETRAIT" ? "Retrait" : (op.opType === "FORFAIT" ? "Forfait" : "Crédit"));
+        const safeClient = isNoiseOrContactName(op.clientName) ? "—" : op.clientName;
         return `
           <tr>
             <td style="text-align:left;"><strong>${op.phone}</strong></td>
             <td><span class="op-badge op-${op.operator}">${op.operator}</span></td>
             <td>${opTypeLabel}</td>
-            <td>${op.clientName}</td>
+            <td>${safeClient}</td>
             <td class="${op.opType === 'RETRAIT' ? 'in-val' : 'out-val'}">${fmtF(op.amount)}</td>
             <td>${op.balAfter !== null && op.balAfter !== undefined ? fmtF(op.balAfter) : '—'}</td>
             <td style="color:var(--muted); font-size:0.55rem;">${op.timeStr}</td>
