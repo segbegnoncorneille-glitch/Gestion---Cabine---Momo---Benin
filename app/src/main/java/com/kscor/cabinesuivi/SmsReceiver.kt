@@ -9,8 +9,15 @@ class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
         if (intent?.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
+        if (messages.isNullOrEmpty()) return
+
         val body = messages.joinToString(" ") { it.messageBody ?: "" }.trim()
+        if (body.isBlank()) return
+
         val sender = messages.firstOrNull()?.originatingAddress ?: ""
+        val msgTimestamp = messages.firstOrNull()?.timestampMillis
+            ?.takeIf { it > 0L }
+            ?: System.currentTimeMillis()
 
         val upper = "$sender $body".uppercase()
         val operator = when {
@@ -23,6 +30,9 @@ class SmsReceiver : BroadcastReceiver() {
         CabineEventBus.emit(
             operator = operator,
             rawText = body,
+            source = "SMS",
+            isLiveSms = true,
+            timestamp = msgTimestamp,
             autoCommit = true
         )
     }
