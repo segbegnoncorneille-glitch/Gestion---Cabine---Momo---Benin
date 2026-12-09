@@ -264,7 +264,7 @@
       </div>
       <button class="small-btn" onclick="openAndroidAccessibility()">Auto-USSD</button>
     </div>
-    <div class="sub" id="netStatus">Auto sans doublon • Calendrier jour/jour • Défilement fluide</div>
+    <div class="sub" id="netStatus">Auto sans doublon • Préfixes 01 (10 chiffres) • Calendrier jour/jour</div>
 
     <!-- Calendrier jour par jour -->
     <div class="card">
@@ -324,8 +324,8 @@
 
       <div class="row2">
         <div>
-          <label>Numéro de téléphone</label>
-          <input id="phone" type="tel" readonly placeholder="Auto dès démarrage" />
+          <label>Numéro de téléphone (01...)</label>
+          <input id="phone" type="tel" readonly placeholder="01xxxxxxxx" />
         </div>
         <div>
           <label>Réseaux</label>
@@ -407,12 +407,19 @@
     const DB_NAME = "gestion_cabine_momo_db";
     const STORE = "operations";
     const NETWORKS = ["MTN", "MOOV", "CELTIIS"];
-    const DEDUP_WINDOW_MS = 90000; // 90s pour fusionner l'écran USSD et le SMS de la même opération
+    const DEDUP_WINDOW_MS = 90000;
 
     let dbInstance = null;
     let opsCache = [];
     let renderScheduled = false;
     let nativeQueue = Promise.resolve();
+    let activeSession = {
+      phone: "",
+      operator: null,
+      opType: null,
+      clientName: "",
+      updatedAt: 0
+    };
 
     function openAndroidAccessibility() {
       if (window.AndroidBridge && typeof window.AndroidBridge.openAccessibilitySettings === "function") {
@@ -488,8 +495,21 @@
       return `${Number(n || 0).toLocaleString("fr-FR")} F`;
     }
 
+    // Normalise les numéros béninois en 01xxxxxxxx (10 chiffres) ou garde 22901xxxxxxxx si fourni
+    function normalizeBeninPhone(raw) {
+      const digits = String(raw || "").replace(/\D+/g, "");
+      if (!digits) return "";
+      if (/^229(01\d{8})$/.test(digits)) {
+        return "01" + digits.slice(5);
+      }
+      if (/^01\d{1,8}$/.test(digits)) {
+        return digits.slice(0, 10);
+      }
+      return digits.slice(0, 10);
+    }
+
     function detectNetworkByPhone(phone) {
-      const p = String(phone || "").replace(/^(229|\+229)/, "").trim();
+      const p = normalizeBeninPhone(phone);
       if (/^(0140|0141|0142|0143|0173)/.test(p)) return "CELTIIS";
       if (/^(0160|0163|0164|0165|0195|0194)/.test(p)) return "MOOV";
       if (/^(0167|0161|0151|0162|0166|0168|0197|0196)/.test(p)) return "MTN";
@@ -510,13 +530,23 @@
       return pair ? pair[1].trim() : null;
     }
 
+    function isMerchantOperatorTopup(text, phone) {
+      const lower = (text || "").toLowerCase();
+      if (!lower) return false;
+      // Approvisionnement UV / dépôt marchand chez l'opérateur (pas une opération client)
+      const hasTopupKeyword = /(?:approvisionnement|recharge\s+sim|d[eé]p[oô]t\s+marchand|achat\s+uv|cr[eé]dit\s+uv|direction\s+(?:mtn|moov|celtiis)|agence\s+(?:mtn|moov|celtiis))/i.test(lower);
+      const isOperatorShortOrSelf = !phone && /solde/i.test(lower) && !/(?:retrait|d[eé]p[oô]t|forfait|cr[eé]dit|vendu|envoy[eé])/i.test(lower);
+      return hasTopupKeyword || isOperatorShortOrSelf;
+    }
+
     function hasConfirmation(text, opType) {
       const lower = (text || "").toLowerCase();
       if (!lower) return false;
-      if (/(?:vous\s+avez\s+envoy[eé]|vous\s+avez\s+vendu|vente|forfait|cr[eé]dit|recharge|d[eé]p[oô]t|depot|retrait|transfert|r[eé]ussi|effectu[eé]|confirm[eé]|succ[eè]s)/i.test(lower)) {
-        return true;
-      }
-      return opType === "FORFAIT" || opType === "CREDIT" || opType === "DEPOT" || opType === "RETRAIT";
+      return /(?:vous\s+avez\s+envoy[eé]|vous\s+avez\s+vendu|vente|forfait|cr[eé]dit|recharge|d[eé]p[oô]t|depot|retrait|transfert|r[eé]ussi|effectu[eé]|confirm[eé]|succ[eè]s)/i.test(lower)
+        || opType === "FORFAIT"
+        || opType === "CREDIT"
+        || opType === "DEPOT"
+        || opType === "RETRAIT";
     }
 
     function detectFields(text) {
@@ -528,7 +558,6 @@
       else if (/\bmoov\b|\bflooz\b|\*855#|\*811#/i.test(lower)) operator = "MOOV";
       else if (/\bmtn\b|\bmomo\b|\*840#|mtn benin/i.test(lower)) operator = "MTN";
 
-      // Règle stricte : dépôt -> DEPOT, retrait -> RETRAIT, sinon forfait/crédit/envoi -> FORFAIT ou CREDIT
       if (/\bretrait\b|d[eé]caissement|cash\s*out/i.test(lower)) {
         opType = "RETRAIT";
       } else if (/\bd[eé]p[oô]t\b|versement|cash\s*in/i.test(lower)) {
@@ -546,9 +575,9 @@
       const balMatch = clean.match(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?/i);
       if (balMatch) balance = Number(balMatch[1].replace(/\s+/g, ""));
 
-      const phoneMatch = clean.match(/\b(22901\d{8}|229\d{8}|01\d{8}|\d{8})\b/);
+      const phoneMatch = clean.match(/\b(?:229)?(01\d{8})\b/);
       if (phoneMatch) {
-        phone = phoneMatch[1];
+        phone = normalizeBeninPhone(phoneMatch[1]);
         if (!operator) operator = detectNetworkByPhone(phone);
       }
 
@@ -558,8 +587,10 @@
         clientName = extractNameFromText(clean);
       }
 
-      const confirmed = hasConfirmation(clean, opType);
-      return { operator, opType, amount, balance, phone, clientName, confirmed };
+      const merchantTopup = isMerchantOperatorTopup(clean, phone);
+      const confirmed = !merchantTopup && hasConfirmation(clean, opType);
+
+      return { operator, opType, amount, balance, phone, clientName, confirmed, merchantTopup };
     }
 
     function updatePreview({ phone, operator, opType, clientName, amount, balBefore, balAfter, dateLabel, rawText }) {
@@ -598,7 +629,7 @@
       return -1;
     }
 
-    // Réception automatique depuis Android (USSD écran + SMS messagerie) sans doublon ni gel
+    // Réception automatique depuis Android (USSD écran + SMS messagerie)
     window.onNativeEvent = function(payload) {
       nativeQueue = nativeQueue.then(async () => {
         try {
@@ -606,30 +637,47 @@
           const rawText = String(data.rawText || data.message || "").trim();
           const parsed = detectFields(rawText);
 
-          const phone = String(data.phone || parsed.phone || "").trim();
-          const operator = data.operator || parsed.operator || detectNetworkByPhone(phone) || "MTN";
-          const opType = data.opType || parsed.opType || "DEPOT";
-          const amount = Number(data.amount !== undefined && data.amount !== null && data.amount !== "" ? data.amount : (parsed.amount || 0));
+          const nowMs = Date.now();
+          if (nowMs - activeSession.updatedAt > DEDUP_WINDOW_MS) {
+            activeSession = { phone: "", operator: null, opType: null, clientName: "", updatedAt: nowMs };
+          }
 
+          let phone = normalizeBeninPhone(data.phone || parsed.phone || "");
+          // Si on saisit / confirme le même numéro 01 (ex: étape de confirmation USSD), on garde la session active
+          if (phone && phone.startsWith("01")) {
+            activeSession.phone = phone;
+            activeSession.updatedAt = nowMs;
+          } else if (!phone && activeSession.phone) {
+            phone = activeSession.phone;
+          }
+
+          const operator = data.operator || parsed.operator || detectNetworkByPhone(phone) || activeSession.operator || "MTN";
+          const opType = data.opType || parsed.opType || activeSession.opType || "DEPOT";
+
+          if (operator) activeSession.operator = operator;
+          if (opType) activeSession.opType = opType;
+          activeSession.updatedAt = nowMs;
+
+          const amount = Number(data.amount !== undefined && data.amount !== null && data.amount !== "" ? data.amount : (parsed.amount || 0));
           const hasNewBalance = (data.balAfter !== undefined && data.balAfter !== null && data.balAfter !== "") || (parsed.balance !== null);
           const balAfter = hasNewBalance
             ? Number(data.balAfter !== undefined && data.balAfter !== null && data.balAfter !== "" ? data.balAfter : parsed.balance)
             : null;
-
           const balBefore = (data.balBefore !== undefined && data.balBefore !== null && data.balBefore !== "")
             ? Number(data.balBefore)
             : null;
 
           const clientName = (opType === "FORFAIT" || opType === "CREDIT")
             ? "Client"
-            : (String(data.clientName || parsed.clientName || "").trim() || "—");
+            : (String(data.clientName || parsed.clientName || activeSession.clientName || "").trim() || "—");
 
-          const isConfirmed = Boolean(data.confirmed === true || parsed.confirmed === true || hasNewBalance);
+          if (clientName && clientName !== "—") {
+            activeSession.clientName = clientName;
+          }
 
           const now = new Date();
           const timeStr = String(data.timeStr || `${String(now.getHours()).padStart(2, "0")}h${String(now.getMinutes()).padStart(2, "0")}`);
           const opDate = String(data.opDate || document.getElementById("selectedDate").value || toIsoDate(now));
-          const createdAt = Date.now();
 
           updatePreview({
             phone: phone || "—",
@@ -643,7 +691,13 @@
             rawText
           });
 
-          // Enregistrement automatique uniquement si montant > 0 et (nouveau solde ou confirmation)
+          // Ne compte pas un approvisionnement/dépôt chez l'opérateur comme une opération client
+          if (parsed.merchantTopup) {
+            return;
+          }
+
+          const isConfirmed = Boolean(data.confirmed === true || parsed.confirmed === true || hasNewBalance);
+
           if (amount > 0 && isConfirmed) {
             const candidate = {
               opDate,
@@ -655,19 +709,18 @@
               balBefore,
               balAfter,
               timeStr,
-              createdAt
+              createdAt: nowMs
             };
 
             const dupIdx = findDuplicateIndex(candidate);
             if (dupIdx !== -1) {
-              // Fusionne avec l'opération déjà capturée (ex: USSD + SMS du même paiement) pour éviter le double comptage
               const existing = opsCache[dupIdx];
               const merged = {
                 ...existing,
-                phone: existing.phone !== "—" ? existing.phone : candidate.phone,
+                phone: (existing.phone && existing.phone !== "—") ? existing.phone : candidate.phone,
                 clientName: (existing.opType === "FORFAIT" || existing.opType === "CREDIT")
                   ? "Client"
-                  : (existing.clientName !== "—" ? existing.clientName : candidate.clientName),
+                  : ((existing.clientName && existing.clientName !== "—") ? existing.clientName : candidate.clientName),
                 balBefore: existing.balBefore !== null ? existing.balBefore : candidate.balBefore,
                 balAfter: candidate.balAfter !== null ? candidate.balAfter : existing.balAfter
               };
@@ -833,7 +886,6 @@
         return;
       }
 
-      // Limite l'affichage DOM aux 120 dernières opérations de la période pour garder un défilement instantané
       const sliceOps = periodOps.slice(-120).reverse();
       logBody.innerHTML = sliceOps.map(op => {
         const opTypeLabel = op.opType === "DEPOT"
