@@ -15,6 +15,9 @@ object CabineEventBus {
         balBefore: Long? = null,
         balAfter: Long? = null,
         rawText: String? = null,
+        source: String = "USSD",
+        isLiveSms: Boolean = false,
+        timestamp: Long = System.currentTimeMillis(),
         autoCommit: Boolean = false
     ) {
         val json = JSONObject().apply {
@@ -25,6 +28,9 @@ object CabineEventBus {
             if (balBefore != null) put("balBefore", balBefore)
             if (balAfter != null) put("balAfter", balAfter)
             if (rawText != null) put("rawText", rawText)
+            put("source", source)
+            put("isLiveSms", isLiveSms)
+            put("timestamp", timestamp)
             put("autoCommit", autoCommit)
         }.toString()
 
