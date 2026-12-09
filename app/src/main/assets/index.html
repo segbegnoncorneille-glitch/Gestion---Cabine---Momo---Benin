@@ -328,9 +328,9 @@
     const DB_NAME = "gestion_cabine_momo_db";
     const STORE = "operations";
     const NETWORKS = ["MTN", "MOOV", "CELTIIS"];
-    const SESSION_TTL_MS = 90000;
+    const SESSION_TTL_MS = 75000;
     const DEDUP_WINDOW_MS = 90000;
-    const MAX_FRESH_SMS_MS = 30000;
+    const MAX_FRESH_SMS_MS = 25000;
 
     let dbInstance = null;
     let opsCache = [];
@@ -508,12 +508,12 @@
       return null;
     }
 
-    function isConfirmedResult(text, opType, hasNewBalance, isLiveSms) {
+    function isConfirmedResult(text, opType, hasNewBalance, isLiveSms, hasExplicitAmount) {
       if (isFailedOrCancelledText(text)) return false;
-      if (isLiveSms && hasNewBalance) return true;
+      if (!hasExplicitAmount) return false;
+      if (isLiveSms) return true;
       const lower = (text || "").toLowerCase();
-      return /(?:vous\s+avez\s+vendu|vous\s+avez\s+envoy[eé]|paiement\s+\d|forfait\s+maxi|d[eé]p[oô]t\s+(?:de\s+)?\d|retrait\s+(?:de\s+)?\d|transfert\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|transaction\s+(?:r[eé]ussie|effectu[eé]|confirm[eé])|succ[eè]s)/i.test(lower)
-        || (opType === "FORFAIT" && /vendu/i.test(lower));
+      return /(?:vous\s+avez\s+vendu|vous\s+avez\s+envoy[eé]|paiement\s+\d|forfait\s+maxi|d[eé]p[oô]t\s+(?:de\s+)?\d|retrait\s+(?:de\s+)?\d|transfert\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|transaction\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|succ[eè]s)/i.test(lower);
     }
 
     function parseIncoming(rawText, data, isLiveSms) {
@@ -546,13 +546,18 @@
       }
 
       let amount = 0;
-      if (data.amount !== undefined && data.amount !== null && data.amount !== "") {
+      let hasExplicitAmount = false;
+      if (data.amount !== undefined && data.amount !== null && data.amount !== "" && Number(data.amount) > 0) {
         amount = Number(data.amount);
+        hasExplicitAmount = true;
       } else {
         const withoutSolde = clean.replace(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*\d[\d\s]*(?:F|FCFA)?/gi, " ");
         const amtMatch = withoutSolde.match(/(?:montant|envoy[eé]|vendu|paiement|depot|dépôt|retrait|transfert|forfait|credit|crédit)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?\b/i)
           || withoutSolde.match(/\b(\d[\d\s]*)\s*(?:F|FCFA)\b/i);
-        if (amtMatch) amount = Number(amtMatch[1].replace(/\s+/g, ""));
+        if (amtMatch) {
+          amount = Number(amtMatch[1].replace(/\s+/g, ""));
+          if (amount > 0) hasExplicitAmount = true;
+        }
       }
 
       let phone = normalizeBeninPhone(data.phone || "");
@@ -578,7 +583,7 @@
 
       const failed = isFailedOrCancelledText(clean) || data.cancelled === true;
       const merchantTopup = isMerchantOperatorTopup(clean, phone);
-      const confirmed = !failed && !merchantTopup && isConfirmedResult(clean, opType, balance !== null, isLiveSms);
+      const confirmed = !failed && !merchantTopup && isConfirmedResult(clean, opType, balance !== null, isLiveSms, hasExplicitAmount);
 
       return {
         isLiveSms,
@@ -586,6 +591,7 @@
         operator,
         opType,
         amount: isNaN(amount) ? 0 : amount,
+        hasExplicitAmount,
         balance: (balance !== null && !isNaN(balance)) ? balance : null,
         phone,
         clientName,
@@ -633,14 +639,13 @@
           const sourceUpper = String(data.source || "").toUpperCase();
           const isLiveSms = sourceUpper === "SMS" && data.isLiveSms === true;
 
-          // Ignore tout événement SMS qui n'est pas un nouvel SMS entrant en direct
+          // Tout événement SMS non marqué isLiveSms === true est ignoré (évite l'historique et l'ouverture de la messagerie)
           if (sourceUpper === "SMS" && !isLiveSms) {
             return;
           }
 
-          // Ignore tout SMS ancien (historique / boîte de réception)
-          const eventTs = Number(data.timestamp || data.msgTimestamp || 0);
           if (isLiveSms) {
+            const eventTs = Number(data.timestamp || data.msgTimestamp || 0);
             if (!eventTs || (nowMs - eventTs) > MAX_FRESH_SMS_MS || eventTs > nowMs + 5000) {
               return;
             }
@@ -690,7 +695,7 @@
             if (parsed.operator) draftSession.operator = parsed.operator;
             if (parsed.opType) draftSession.opType = parsed.opType;
             if (parsed.phone && parsed.phone.startsWith("01")) draftSession.phone = parsed.phone;
-            if (parsed.amount > 0) draftSession.amount = parsed.amount;
+            if (parsed.hasExplicitAmount && parsed.amount > 0) draftSession.amount = parsed.amount;
             if (parsed.clientName && parsed.clientName !== "Client" && !isNoiseOrContactName(parsed.clientName)) {
               draftSession.clientName = parsed.clientName;
             }
@@ -698,7 +703,7 @@
 
           updateSessionPill();
 
-          const amount = parsed.amount > 0 ? parsed.amount : (draftSession.active ? draftSession.amount : 0);
+          const amount = parsed.hasExplicitAmount && parsed.amount > 0 ? parsed.amount : 0;
           if (amount > 0 && parsed.confirmed) {
             const phone = parsed.phone || (draftSession.active ? draftSession.phone : "") || "—";
             const operator = parsed.operator || (draftSession.active ? draftSession.operator : null) || detectNetworkByPhone(phone) || "MTN";
