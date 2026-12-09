@@ -328,25 +328,24 @@
     const DB_NAME = "gestion_cabine_momo_db";
     const STORE = "operations";
     const NETWORKS = ["MTN", "MOOV", "CELTIIS"];
-    const SESSION_TTL_MS = 75000;
-    const DEDUP_WINDOW_MS = 90000;
-    const MAX_FRESH_SMS_MS = 25000;
+    const SESSION_TTL_MS = 120000;
+    const MAX_FRESH_SMS_MS = 30000;
 
     let dbInstance = null;
     let opsCache = [];
+    const acceptedTxIds = new Set();
     let renderScheduled = false;
     let nativeQueue = Promise.resolve();
 
-    let draftSession = {
+    let ussdState = {
       active: false,
       operator: null,
       opType: null,
       phone: "",
+      txId: "",
       clientName: "",
       amount: 0,
-      txId: "",
-      lastSeenAt: 0,
-      committedRecordId: null
+      lastSeenAt: 0
     };
 
     function openAndroidAccessibility() {
@@ -355,17 +354,16 @@
       }
     }
 
-    function resetDraft() {
-      draftSession = {
+    function resetUssdState() {
+      ussdState = {
         active: false,
         operator: null,
         opType: null,
         phone: "",
+        txId: "",
         clientName: "",
         amount: 0,
-        txId: "",
-        lastSeenAt: 0,
-        committedRecordId: null
+        lastSeenAt: 0
       };
       updateSessionPill();
     }
@@ -373,12 +371,21 @@
     function updateSessionPill() {
       const pill = document.getElementById("sessionPill");
       if (!pill) return;
-      if (draftSession.active && Date.now() - draftSession.lastSeenAt <= SESSION_TTL_MS) {
+      if (ussdState.active && Date.now() - ussdState.lastSeenAt <= SESSION_TTL_MS) {
         pill.className = "watch-pill armed";
-        pill.textContent = `Suivi USSD : ${draftSession.operator || "Actif"}`;
+        pill.textContent = `Suivi USSD : ${ussdState.operator || "Actif"}`;
       } else {
         pill.className = "watch-pill";
         pill.textContent = "Veille : attente USSD";
+      }
+    }
+
+    function refreshAcceptedTxIds() {
+      acceptedTxIds.clear();
+      for (const op of opsCache) {
+        if (op && op.txId) {
+          acceptedTxIds.add(String(op.txId).trim().toUpperCase());
+        }
       }
     }
 
@@ -433,6 +440,7 @@
         const req = tx.objectStore(STORE).getAll();
         req.onsuccess = () => {
           opsCache = req.result || [];
+          refreshAcceptedTxIds();
           resolve(opsCache);
         };
         req.onerror = () => reject(req.error);
@@ -455,8 +463,8 @@
       return `${Number(n || 0).toLocaleString("fr-FR")} F`;
     }
 
-    // Normalise les numéros béninois en 10 chiffres commençant par 01 (ex: 22901xxxxxxxx -> 01xxxxxxxx)
-    function normalizeBeninPhone(raw) {
+    // Normalise les numéros béninois en 10 chiffres (01xxxxxxxx), y compris si préfixés par 229
+    function normalizeBeninPhone10(raw) {
       const digits = String(raw || "").replace(/\D+/g, "");
       if (!digits) return "";
       if (/^229(01\d{8})$/.test(digits)) {
@@ -465,14 +473,11 @@
       if (/^01\d{8}$/.test(digits)) {
         return digits;
       }
-      if (/^01\d{1,7}$/.test(digits)) {
-        return digits;
-      }
       return "";
     }
 
     function detectNetworkByPhone(phone) {
-      const p = normalizeBeninPhone(phone);
+      const p = normalizeBeninPhone10(phone);
       if (/^(0140|0141|0142|0143|0173)/.test(p)) return "CELTIIS";
       if (/^(0160|0163|0164|0165|0195|0194)/.test(p)) return "MOOV";
       if (/^(0167|0161|0151|0162|0166|0168|0197|0196)/.test(p)) return "MTN";
@@ -488,8 +493,8 @@
     }
 
     function extractTxId(text) {
-      const m = String(text || "").match(/\bID\s*[:#\-]?\s*([A-Za-z0-9_.\-]{4,32})\b/i);
-      return m ? m[1].trim() : "";
+      const m = String(text || "").match(/\b(?:ID|TRANS(?:\s*ID)?|REF)\s*[:#\-]?\s*([A-Za-z0-9_.\-]{4,32})\b/i);
+      return m ? m[1].trim().toUpperCase() : "";
     }
 
     function isFailedOrCancelledText(text) {
@@ -522,14 +527,6 @@
         return pair[1].trim();
       }
       return null;
-    }
-
-    function isConfirmedResult(text, opType, hasNewBalance, isLiveSms, hasExplicitAmount) {
-      if (isFailedOrCancelledText(text)) return false;
-      if (!hasExplicitAmount) return false;
-      if (isLiveSms) return true;
-      const lower = (text || "").toLowerCase();
-      return /(?:vous\s+avez\s+(?:fait|vendu|envoy[eé])|paiement\s+\d|forfait\s+maxi|d[eé]p[oô]t\s+(?:de\s+)?\d|retrait\s+(?:de\s+)?\d|transfert\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|transaction\s+(?:r[eé]ussie|effectu[eé]|confirm[eé])|succ[eè]s)/i.test(lower);
     }
 
     function parseIncoming(rawText, data, isLiveSms) {
@@ -576,16 +573,16 @@
         }
       }
 
-      let phone = normalizeBeninPhone(data.phone || "");
+      let phone = normalizeBeninPhone10(data.phone || "");
       if (!phone) {
         const phoneMatch = clean.match(/\b(?:229)?(01\d{8})\b/);
         if (phoneMatch) {
-          phone = normalizeBeninPhone(phoneMatch[1]);
+          phone = normalizeBeninPhone10(phoneMatch[1]);
           if (!operator) operator = detectNetworkByPhone(phone);
         }
       }
 
-      const txId = String(data.txId || extractTxId(clean) || "").trim();
+      const txId = String(data.txId || extractTxId(clean) || "").trim().toUpperCase();
 
       let clientName = null;
       if (opType === "FORFAIT" || opType === "CREDIT") {
@@ -601,7 +598,6 @@
 
       const failed = isFailedOrCancelledText(clean) || data.cancelled === true;
       const merchantTopup = isMerchantOperatorTopup(clean, phone);
-      const confirmed = !failed && !merchantTopup && isConfirmedResult(clean, opType, balance !== null, isLiveSms, hasExplicitAmount);
 
       return {
         isLiveSms,
@@ -615,43 +611,8 @@
         txId,
         clientName,
         failed,
-        merchantTopup,
-        confirmed
+        merchantTopup
       };
-    }
-
-    function findDuplicateIndex(newRecord) {
-      const now = newRecord.createdAt;
-      for (let i = opsCache.length - 1; i >= 0; i--) {
-        const prev = opsCache[i];
-        if (now - prev.createdAt > DEDUP_WINDOW_MS) break;
-        if (prev.opDate !== newRecord.opDate) continue;
-
-        if (newRecord.txId && prev.txId && newRecord.txId === prev.txId) {
-          return i;
-        }
-
-        const samePhoneAndAmt = newRecord.phone !== "—" &&
-          prev.phone === newRecord.phone &&
-          Number(prev.amount) === Number(newRecord.amount) &&
-          Number(newRecord.amount) > 0;
-
-        const sameOpAndAmt = prev.operator === newRecord.operator &&
-          prev.opType === newRecord.opType &&
-          Number(prev.amount) === Number(newRecord.amount) &&
-          Number(newRecord.amount) > 0;
-
-        const sameSessionBurst = newRecord.phone !== "—" &&
-          prev.phone === newRecord.phone &&
-          prev.operator === newRecord.operator &&
-          prev.opType === newRecord.opType &&
-          prev.timeStr === newRecord.timeStr;
-
-        if (samePhoneAndAmt || sameOpAndAmt || sameSessionBurst) {
-          return i;
-        }
-      }
-      return -1;
     }
 
     window.onNativeEvent = function(payload) {
@@ -674,125 +635,108 @@
             }
           }
 
-          if (draftSession.active && nowMs - draftSession.lastSeenAt > SESSION_TTL_MS) {
-            resetDraft();
+          if (ussdState.active && nowMs - ussdState.lastSeenAt > SESSION_TTL_MS) {
+            resetUssdState();
           }
 
           const rawText = String(data.rawText || data.message || "").trim();
           const parsed = parseIncoming(rawText, data, isLiveSms);
 
           if (parsed.failed) {
-            resetDraft();
-            return;
-          }
-
-          if (parsed.startNet) {
-            if (!draftSession.active || draftSession.operator !== parsed.startNet) {
-              draftSession = {
-                active: true,
-                operator: parsed.startNet,
-                opType: null,
-                phone: "",
-                clientName: "",
-                amount: 0,
-                txId: "",
-                lastSeenAt: nowMs,
-                committedRecordId: null
-              };
-            } else {
-              draftSession.lastSeenAt = nowMs;
-            }
-          }
-
-          if (!draftSession.active && !parsed.isLiveSms) {
-            updateSessionPill();
+            resetUssdState();
             return;
           }
 
           if (parsed.merchantTopup) {
+            return;
+          }
+
+          // Écran USSD : mémorise le contexte et le numéro 01xxxxxxxx du client
+          if (!isLiveSms) {
+            if (parsed.startNet && (!ussdState.active || ussdState.operator !== parsed.startNet)) {
+              ussdState = {
+                active: true,
+                operator: parsed.startNet,
+                opType: parsed.opType || null,
+                phone: parsed.phone || "",
+                txId: parsed.txId || "",
+                clientName: (parsed.clientName && !isNoiseOrContactName(parsed.clientName)) ? parsed.clientName : "",
+                amount: parsed.hasExplicitAmount && parsed.amount > 0 ? parsed.amount : 0,
+                lastSeenAt: nowMs
+              };
+            } else if (ussdState.active || parsed.startNet || parsed.phone || parsed.txId || parsed.hasExplicitAmount) {
+              ussdState.active = true;
+              ussdState.lastSeenAt = nowMs;
+              if (parsed.operator) ussdState.operator = parsed.operator;
+              if (parsed.opType) ussdState.opType = parsed.opType;
+              if (parsed.phone) ussdState.phone = parsed.phone;
+              if (parsed.txId) ussdState.txId = parsed.txId;
+              if (parsed.hasExplicitAmount && parsed.amount > 0) ussdState.amount = parsed.amount;
+              if (parsed.clientName && parsed.clientName !== "Client" && !isNoiseOrContactName(parsed.clientName)) {
+                ussdState.clientName = parsed.clientName;
+              }
+            }
             updateSessionPill();
             return;
           }
 
-          if (draftSession.active) {
-            draftSession.lastSeenAt = nowMs;
-            if (parsed.operator) draftSession.operator = parsed.operator;
-            if (parsed.opType) draftSession.opType = parsed.opType;
-            if (parsed.phone && parsed.phone.startsWith("01")) draftSession.phone = parsed.phone;
-            if (parsed.hasExplicitAmount && parsed.amount > 0) draftSession.amount = parsed.amount;
-            if (parsed.txId) draftSession.txId = parsed.txId;
-            if (parsed.clientName && parsed.clientName !== "Client" && !isNoiseOrContactName(parsed.clientName)) {
-              draftSession.clientName = parsed.clientName;
-            }
+          // SMS entrant en direct :
+          // 1) Le numéro sur l'écran USSD doit être égal au numéro dans le SMS (01xxxxxxxx)
+          // 2) L'opération n'est acceptée qu'une seule fois grâce à l'ID de transaction du SMS
+          const ussdPhone = normalizeBeninPhone10(ussdState.phone);
+          const smsPhone = normalizeBeninPhone10(parsed.phone);
+          const smsTxId = String(parsed.txId || "").trim().toUpperCase();
+
+          if (!ussdPhone || !smsPhone || ussdPhone !== smsPhone) {
+            return;
           }
 
-          updateSessionPill();
-
-          const amount = parsed.hasExplicitAmount && parsed.amount > 0 ? parsed.amount : 0;
-          if (amount > 0 && parsed.confirmed) {
-            const phone = parsed.phone || (draftSession.active ? draftSession.phone : "") || "—";
-            const operator = parsed.operator || (draftSession.active ? draftSession.operator : null) || detectNetworkByPhone(phone) || "MTN";
-            const opType = parsed.opType || (draftSession.active ? draftSession.opType : null) || "CREDIT";
-            const txId = parsed.txId || (draftSession.active ? draftSession.txId : "") || "";
-            const clientName = (opType === "FORFAIT" || opType === "CREDIT")
-              ? "Client"
-              : (parsed.clientName || (draftSession.active ? draftSession.clientName : "") || "—");
-
-            const eventTs = Number(data.timestamp || data.msgTimestamp || nowMs);
-            const timeStr = String(data.timeStr || formatHourMinuteFromTs(eventTs));
-            const opDate = String(data.opDate || toIsoDate(new Date(eventTs)));
-
-            const candidate = {
-              opDate,
-              operator,
-              opType,
-              amount,
-              phone,
-              clientName,
-              txId,
-              balAfter: parsed.balance,
-              timeStr,
-              createdAt: nowMs
-            };
-
-            let targetIdx = -1;
-            if (draftSession.committedRecordId !== null) {
-              targetIdx = opsCache.findIndex(r => r.id === draftSession.committedRecordId);
-            }
-            if (targetIdx === -1) {
-              targetIdx = findDuplicateIndex(candidate);
-            }
-
-            if (targetIdx !== -1) {
-              const existing = opsCache[targetIdx];
-              const merged = {
-                ...existing,
-                phone: (candidate.phone && candidate.phone !== "—") ? candidate.phone : existing.phone,
-                txId: candidate.txId || existing.txId || "",
-                opType: (existing.opType === "FORFAIT" || existing.opType === "DEPOT" || existing.opType === "RETRAIT")
-                  ? existing.opType
-                  : candidate.opType,
-                amount: parsed.isLiveSms && parsed.amount > 0 ? parsed.amount : (existing.amount || candidate.amount),
-                clientName: (existing.opType === "FORFAIT" || existing.opType === "CREDIT" || candidate.opType === "FORFAIT" || candidate.opType === "CREDIT")
-                  ? "Client"
-                  : ((candidate.clientName && candidate.clientName !== "—") ? candidate.clientName : existing.clientName),
-                balAfter: candidate.balAfter !== null ? candidate.balAfter : existing.balAfter
-              };
-              const saved = await putOpInDb(merged);
-              opsCache[targetIdx] = saved;
-              draftSession.committedRecordId = saved.id;
-            } else {
-              const saved = await putOpInDb(candidate);
-              opsCache.push(saved);
-              draftSession.committedRecordId = saved.id;
-            }
-
-            if (parsed.isLiveSms) {
-              resetDraft();
-            }
-
-            scheduleRender();
+          if (!smsTxId) {
+            return;
           }
+
+          refreshAcceptedTxIds();
+          if (acceptedTxIds.has(smsTxId)) {
+            resetUssdState();
+            return;
+          }
+
+          const finalAmount = parsed.hasExplicitAmount && parsed.amount > 0
+            ? parsed.amount
+            : (ussdState.amount > 0 ? ussdState.amount : 0);
+
+          if (!(finalAmount > 0)) {
+            return;
+          }
+
+          const finalOperator = parsed.operator || ussdState.operator || detectNetworkByPhone(smsPhone) || "MTN";
+          const finalOpType = parsed.opType || ussdState.opType || "CREDIT";
+          const finalClientName = (finalOpType === "FORFAIT" || finalOpType === "CREDIT")
+            ? "Client"
+            : (parsed.clientName || ussdState.clientName || "—");
+
+          const eventTs = Number(data.timestamp || data.msgTimestamp || nowMs);
+          const timeStr = String(data.timeStr || formatHourMinuteFromTs(eventTs));
+          const opDate = String(data.opDate || toIsoDate(new Date(eventTs)));
+
+          const record = {
+            opDate,
+            operator: finalOperator,
+            opType: finalOpType,
+            amount: finalAmount,
+            phone: smsPhone,
+            clientName: finalClientName,
+            txId: smsTxId,
+            balAfter: parsed.balance,
+            timeStr,
+            createdAt: nowMs
+          };
+
+          const saved = await putOpInDb(record);
+          opsCache.push(saved);
+          acceptedTxIds.add(smsTxId);
+          resetUssdState();
+          scheduleRender();
         } catch (e) {
           console.error("onNativeEvent error:", e);
         }
