@@ -344,6 +344,7 @@
       phone: "",
       clientName: "",
       amount: 0,
+      txId: "",
       lastSeenAt: 0,
       committedRecordId: null
     };
@@ -362,6 +363,7 @@
         phone: "",
         clientName: "",
         amount: 0,
+        txId: "",
         lastSeenAt: 0,
         committedRecordId: null
       };
@@ -399,6 +401,11 @@
       const mm = String(d.getMonth() + 1).padStart(2, "0");
       const yyyy = d.getFullYear();
       return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function formatHourMinuteFromTs(ts) {
+      const d = new Date(Number(ts || Date.now()));
+      return `${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`;
     }
 
     function getDb() {
@@ -448,16 +455,20 @@
       return `${Number(n || 0).toLocaleString("fr-FR")} F`;
     }
 
+    // Normalise les numéros béninois en 10 chiffres commençant par 01 (ex: 22901xxxxxxxx -> 01xxxxxxxx)
     function normalizeBeninPhone(raw) {
       const digits = String(raw || "").replace(/\D+/g, "");
       if (!digits) return "";
       if (/^229(01\d{8})$/.test(digits)) {
         return "01" + digits.slice(5);
       }
-      if (/^01\d{1,8}$/.test(digits)) {
-        return digits.slice(0, 10);
+      if (/^01\d{8}$/.test(digits)) {
+        return digits;
       }
-      return digits.slice(0, 10);
+      if (/^01\d{1,7}$/.test(digits)) {
+        return digits;
+      }
+      return "";
     }
 
     function detectNetworkByPhone(phone) {
@@ -474,6 +485,11 @@
       if (/\*(?:855|811)(?:#|\*)/.test(t)) return "MOOV";
       if (/\*840(?:#|\*)/.test(t)) return "MTN";
       return null;
+    }
+
+    function extractTxId(text) {
+      const m = String(text || "").match(/\bID\s*[:#\-]?\s*([A-Za-z0-9_.\-]{4,32})\b/i);
+      return m ? m[1].trim() : "";
     }
 
     function isFailedOrCancelledText(text) {
@@ -513,7 +529,7 @@
       if (!hasExplicitAmount) return false;
       if (isLiveSms) return true;
       const lower = (text || "").toLowerCase();
-      return /(?:vous\s+avez\s+vendu|vous\s+avez\s+envoy[eé]|paiement\s+\d|forfait\s+maxi|d[eé]p[oô]t\s+(?:de\s+)?\d|retrait\s+(?:de\s+)?\d|transfert\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|transaction\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|succ[eè]s)/i.test(lower);
+      return /(?:vous\s+avez\s+(?:fait|vendu|envoy[eé])|paiement\s+\d|forfait\s+maxi|d[eé]p[oô]t\s+(?:de\s+)?\d|retrait\s+(?:de\s+)?\d|transfert\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|transaction\s+(?:r[eé]ussie|effectu[eé]|confirm[eé])|succ[eè]s)/i.test(lower);
     }
 
     function parseIncoming(rawText, data, isLiveSms) {
@@ -569,6 +585,8 @@
         }
       }
 
+      const txId = String(data.txId || extractTxId(clean) || "").trim();
+
       let clientName = null;
       if (opType === "FORFAIT" || opType === "CREDIT") {
         clientName = "Client";
@@ -594,6 +612,7 @@
         hasExplicitAmount,
         balance: (balance !== null && !isNaN(balance)) ? balance : null,
         phone,
+        txId,
         clientName,
         failed,
         merchantTopup,
@@ -608,13 +627,17 @@
         if (now - prev.createdAt > DEDUP_WINDOW_MS) break;
         if (prev.opDate !== newRecord.opDate) continue;
 
-        const sameOpAndAmt = prev.operator === newRecord.operator &&
-          prev.opType === newRecord.opType &&
-          Number(prev.amount) === Number(newRecord.amount) &&
-          Number(newRecord.amount) > 0;
+        if (newRecord.txId && prev.txId && newRecord.txId === prev.txId) {
+          return i;
+        }
 
         const samePhoneAndAmt = newRecord.phone !== "—" &&
           prev.phone === newRecord.phone &&
+          Number(prev.amount) === Number(newRecord.amount) &&
+          Number(newRecord.amount) > 0;
+
+        const sameOpAndAmt = prev.operator === newRecord.operator &&
+          prev.opType === newRecord.opType &&
           Number(prev.amount) === Number(newRecord.amount) &&
           Number(newRecord.amount) > 0;
 
@@ -624,7 +647,7 @@
           prev.opType === newRecord.opType &&
           prev.timeStr === newRecord.timeStr;
 
-        if (sameOpAndAmt || samePhoneAndAmt || sameSessionBurst) {
+        if (samePhoneAndAmt || sameOpAndAmt || sameSessionBurst) {
           return i;
         }
       }
@@ -639,7 +662,7 @@
           const sourceUpper = String(data.source || "").toUpperCase();
           const isLiveSms = sourceUpper === "SMS" && data.isLiveSms === true;
 
-          // Tout événement SMS non marqué isLiveSms === true est ignoré (évite l'historique et l'ouverture de la messagerie)
+          // Ignore tout événement SMS qui n'est pas un nouvel SMS entrant en direct
           if (sourceUpper === "SMS" && !isLiveSms) {
             return;
           }
@@ -672,6 +695,7 @@
                 phone: "",
                 clientName: "",
                 amount: 0,
+                txId: "",
                 lastSeenAt: nowMs,
                 committedRecordId: null
               };
@@ -696,6 +720,7 @@
             if (parsed.opType) draftSession.opType = parsed.opType;
             if (parsed.phone && parsed.phone.startsWith("01")) draftSession.phone = parsed.phone;
             if (parsed.hasExplicitAmount && parsed.amount > 0) draftSession.amount = parsed.amount;
+            if (parsed.txId) draftSession.txId = parsed.txId;
             if (parsed.clientName && parsed.clientName !== "Client" && !isNoiseOrContactName(parsed.clientName)) {
               draftSession.clientName = parsed.clientName;
             }
@@ -708,13 +733,14 @@
             const phone = parsed.phone || (draftSession.active ? draftSession.phone : "") || "—";
             const operator = parsed.operator || (draftSession.active ? draftSession.operator : null) || detectNetworkByPhone(phone) || "MTN";
             const opType = parsed.opType || (draftSession.active ? draftSession.opType : null) || "CREDIT";
+            const txId = parsed.txId || (draftSession.active ? draftSession.txId : "") || "";
             const clientName = (opType === "FORFAIT" || opType === "CREDIT")
               ? "Client"
               : (parsed.clientName || (draftSession.active ? draftSession.clientName : "") || "—");
 
-            const now = new Date();
-            const timeStr = String(data.timeStr || `${String(now.getHours()).padStart(2, "0")}h${String(now.getMinutes()).padStart(2, "0")}`);
-            const opDate = String(data.opDate || document.getElementById("selectedDate").value || toIsoDate(now));
+            const eventTs = Number(data.timestamp || data.msgTimestamp || nowMs);
+            const timeStr = String(data.timeStr || formatHourMinuteFromTs(eventTs));
+            const opDate = String(data.opDate || toIsoDate(new Date(eventTs)));
 
             const candidate = {
               opDate,
@@ -723,6 +749,7 @@
               amount,
               phone,
               clientName,
+              txId,
               balAfter: parsed.balance,
               timeStr,
               createdAt: nowMs
@@ -741,6 +768,7 @@
               const merged = {
                 ...existing,
                 phone: (candidate.phone && candidate.phone !== "—") ? candidate.phone : existing.phone,
+                txId: candidate.txId || existing.txId || "",
                 opType: (existing.opType === "FORFAIT" || existing.opType === "DEPOT" || existing.opType === "RETRAIT")
                   ? existing.opType
                   : candidate.opType,
