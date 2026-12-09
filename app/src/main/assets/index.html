@@ -330,7 +330,7 @@
     const NETWORKS = ["MTN", "MOOV", "CELTIIS"];
     const SESSION_TTL_MS = 90000;
     const DEDUP_WINDOW_MS = 90000;
-    const MAX_LIVE_SMS_AGE_MS = 180000;
+    const MAX_FRESH_SMS_MS = 30000;
 
     let dbInstance = null;
     let opsCache = [];
@@ -490,7 +490,7 @@
 
     function isNoiseOrContactName(name) {
       if (!name) return true;
-      return /(?:agenda|acontach|contact|r[eé]pertoire|appel|r[eé]cents|manqu[eé]s|clavier|param[eè]tres|message|bo[îi]te|ussd|momo|mtn|moov|celtiis|solde|montant|frais)/i.test(name);
+      return /(?:gestion\s*facile|kscor|dgi|agenda|acontach|contact|r[eé]pertoire|appel|r[eé]cents|manqu[eé]s|clavier|param[eè]tres|message|bo[îi]te|ussd|momo|mtn|moov|celtiis|solde|montant|frais)/i.test(name);
     }
 
     function extractNameFromText(text) {
@@ -508,18 +508,17 @@
       return null;
     }
 
-    function isConfirmedResult(text, opType, hasNewBalance, isSms) {
+    function isConfirmedResult(text, opType, hasNewBalance, isLiveSms) {
       if (isFailedOrCancelledText(text)) return false;
-      if (isSms && hasNewBalance) return true;
+      if (isLiveSms && hasNewBalance) return true;
       const lower = (text || "").toLowerCase();
       return /(?:vous\s+avez\s+vendu|vous\s+avez\s+envoy[eé]|paiement\s+\d|forfait\s+maxi|d[eé]p[oô]t\s+(?:de\s+)?\d|retrait\s+(?:de\s+)?\d|transfert\s+(?:r[eé]ussi|effectu[eé]|confirm[eé])|transaction\s+(?:r[eé]ussie|effectu[eé]|confirm[eé])|succ[eè]s)/i.test(lower)
         || (opType === "FORFAIT" && /vendu/i.test(lower));
     }
 
-    function parseIncoming(rawText, data) {
+    function parseIncoming(rawText, data, isLiveSms) {
       const clean = (rawText || "").replace(/\s+/g, " ").trim();
       const lower = clean.toLowerCase();
-      const isSms = String(data.source || "").toUpperCase() === "SMS";
 
       const startNet = data.operator || detectUssdStartCode(clean);
       let operator = startNet || null;
@@ -550,7 +549,6 @@
       if (data.amount !== undefined && data.amount !== null && data.amount !== "") {
         amount = Number(data.amount);
       } else {
-        // Cherche en priorité un montant d'opération explicite (évite de confondre un solde avec le montant)
         const withoutSolde = clean.replace(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*\d[\d\s]*(?:F|FCFA)?/gi, " ");
         const amtMatch = withoutSolde.match(/(?:montant|envoy[eé]|vendu|paiement|depot|dépôt|retrait|transfert|forfait|credit|crédit)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?\b/i)
           || withoutSolde.match(/\b(\d[\d\s]*)\s*(?:F|FCFA)\b/i);
@@ -580,10 +578,10 @@
 
       const failed = isFailedOrCancelledText(clean) || data.cancelled === true;
       const merchantTopup = isMerchantOperatorTopup(clean, phone);
-      const confirmed = !failed && !merchantTopup && isConfirmedResult(clean, opType, balance !== null, isSms);
+      const confirmed = !failed && !merchantTopup && isConfirmedResult(clean, opType, balance !== null, isLiveSms);
 
       return {
-        isSms,
+        isLiveSms,
         startNet,
         operator,
         opType,
@@ -614,7 +612,6 @@
           Number(prev.amount) === Number(newRecord.amount) &&
           Number(newRecord.amount) > 0;
 
-        // Même opération sur le même numéro dans la même minute (évite les rafraîchissements d'écran USSD)
         const sameSessionBurst = newRecord.phone !== "—" &&
           prev.phone === newRecord.phone &&
           prev.operator === newRecord.operator &&
@@ -633,10 +630,20 @@
         try {
           const data = typeof payload === "string" ? JSON.parse(payload) : (payload || {});
           const nowMs = Date.now();
+          const sourceUpper = String(data.source || "").toUpperCase();
+          const isLiveSms = sourceUpper === "SMS" && data.isLiveSms === true;
 
-          const msgTs = Number(data.timestamp || data.msgTimestamp || nowMs);
-          if (String(data.source || "").toUpperCase() === "SMS" && (nowMs - msgTs > MAX_LIVE_SMS_AGE_MS || msgTs > nowMs + 5000)) {
+          // Ignore tout événement SMS qui n'est pas un nouvel SMS entrant en direct
+          if (sourceUpper === "SMS" && !isLiveSms) {
             return;
+          }
+
+          // Ignore tout SMS ancien (historique / boîte de réception)
+          const eventTs = Number(data.timestamp || data.msgTimestamp || 0);
+          if (isLiveSms) {
+            if (!eventTs || (nowMs - eventTs) > MAX_FRESH_SMS_MS || eventTs > nowMs + 5000) {
+              return;
+            }
           }
 
           if (draftSession.active && nowMs - draftSession.lastSeenAt > SESSION_TTL_MS) {
@@ -644,7 +651,7 @@
           }
 
           const rawText = String(data.rawText || data.message || "").trim();
-          const parsed = parseIncoming(rawText, data);
+          const parsed = parseIncoming(rawText, data, isLiveSms);
 
           if (parsed.failed) {
             resetDraft();
@@ -668,7 +675,7 @@
             }
           }
 
-          if (!draftSession.active && !parsed.isSms) {
+          if (!draftSession.active && !parsed.isLiveSms) {
             updateSessionPill();
             return;
           }
@@ -732,7 +739,7 @@
                 opType: (existing.opType === "FORFAIT" || existing.opType === "DEPOT" || existing.opType === "RETRAIT")
                   ? existing.opType
                   : candidate.opType,
-                amount: parsed.isSms && parsed.amount > 0 ? parsed.amount : (existing.amount || candidate.amount),
+                amount: parsed.isLiveSms && parsed.amount > 0 ? parsed.amount : (existing.amount || candidate.amount),
                 clientName: (existing.opType === "FORFAIT" || existing.opType === "CREDIT" || candidate.opType === "FORFAIT" || candidate.opType === "CREDIT")
                   ? "Client"
                   : ((candidate.clientName && candidate.clientName !== "—") ? candidate.clientName : existing.clientName),
@@ -747,7 +754,7 @@
               draftSession.committedRecordId = saved.id;
             }
 
-            if (parsed.isSms) {
+            if (parsed.isLiveSms) {
               resetDraft();
             }
 
