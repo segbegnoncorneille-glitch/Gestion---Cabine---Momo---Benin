@@ -4,242 +4,39 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f59e0b" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
   <title>Gestion Cabine Momo Bénin</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #0f172a;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --mtn: #f59e0b;
-      --moov: #0284c7;
-      --celtiis: #10b981;
-    }
-
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      max-width: 100%;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      overflow-x: hidden;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      touch-action: pan-y;
-      background: var(--bg);
-      color: var(--text);
-    }
-
-    body {
-      padding: 10px;
-    }
-
-    .app {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      touch-action: pan-y;
-    }
-
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1;
-      min-width: 0;
-    }
-
-    .brand-logo {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      object-fit: cover;
-      flex-shrink: 0;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .sub {
-      color: var(--muted);
-      font-size: 0.72rem;
-      margin-top: 2px;
-    }
-
-    button {
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      padding: 6px 10px;
-      font-size: 0.76rem;
-      cursor: pointer;
-    }
-
-    button.small-btn {
-      padding: 5px 8px;
-      font-size: 0.7rem;
-      background: #334155;
-      border: none;
-      flex-shrink: 0;
-    }
-
-    .card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 10px;
-      width: 100%;
-      touch-action: pan-y;
-    }
-
-    .section-title {
-      font-size: 0.85rem;
-      font-weight: 700;
-      margin: 0 0 8px 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .cal-bar {
-      display: grid;
-      grid-template-columns: auto 1fr auto auto;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .cal-date-label {
-      margin-top: 6px;
-      font-size: 0.72rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 6px 8px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      font-size: 0.8rem;
-    }
-
-    .res-table, .log-table {
-      width: 100%;
-      table-layout: fixed;
-      border-collapse: collapse;
-      font-size: 0.62rem;
-      line-height: 1.15;
-    }
-
-    .res-table th, .res-table td,
-    .log-table th, .log-table td {
-      padding: 4px 2px;
-      border-bottom: 1px solid var(--border);
-      text-align: center;
-      word-wrap: break-word;
-      overflow-wrap: anywhere;
-    }
-
-    .res-table th, .log-table th {
-      color: var(--muted);
-      font-weight: 700;
-      background: var(--card-2);
-      font-size: 0.58rem;
-    }
-
-    .res-table th:first-child, .res-table td:first-child,
-    .log-table th:first-child, .log-table td:first-child {
-      text-align: left;
-    }
-
-    .res-table tfoot td {
-      font-weight: 700;
-      background: var(--card-2);
-      border-top: 2px solid #475569;
-    }
-
-    .nb {
-      display: block;
-      font-size: 0.52rem;
-      color: var(--muted);
-    }
-
-    .in-val { color: #4ade80; font-weight: 700; }
-    .out-val { color: #fbbf24; font-weight: 700; }
-    .cur-val { color: #c084fc; font-weight: 700; }
-    .cash-val { color: #38bdf8; font-weight: 700; }
-
-    .caisse-summary-box {
-      margin-top: 8px;
-      background: var(--card-2);
-      border-left: 3px solid var(--mtn);
-      border-radius: 8px;
-      padding: 8px;
-      font-size: 0.7rem;
-      line-height: 1.35;
-    }
-
-    .caisse-summary-box div + div {
-      margin-top: 3px;
-    }
-
-    .op-badge {
-      display: inline-block;
-      padding: 2px 4px;
-      border-radius: 4px;
-      font-size: 0.56rem;
-      font-weight: 700;
-    }
-
-    .op-MTN { background: var(--mtn); color: #0f172a; }
-    .op-MOOV { background: var(--moov); color: #ffffff; }
-    .op-CELTIIS { background: var(--celtiis); color: #0f172a; }
-
-    .watch-pill {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 999px;
-      font-size: 0.62rem;
-      font-weight: 700;
-      background: rgba(148,163,184,.18);
-      color: #cbd5e1;
-    }
-
-    .watch-pill.armed {
-      background: rgba(22,163,74,.22);
-      color: #4ade80;
-    }
-
-    .muted {
-      color: var(--muted);
-      font-size: 0.72rem;
-    }
+    :root{--bg:#0f172a;--card:#1e293b;--card-2:#0f172a;--border:#334155;--text:#f8fafc;--muted:#94a3b8;--mtn:#f59e0b;--moov:#0284c7;--celtiis:#10b981}
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:100%}
+    html,body{margin:0;padding:0;width:100%;overflow-x:hidden;background:var(--bg);color:var(--text)}
+    body{padding:10px}
+    .app{width:100%;display:flex;flex-direction:column;gap:10px}
+    .header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .brand{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+    .brand-logo{width:28px;height:28px;border-radius:6px;object-fit:cover;flex-shrink:0}
+    h1{margin:0;font-size:1rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sub{color:var(--muted);font-size:.72rem;margin-top:2px}
+    button{border-radius:8px;border:1px solid var(--border);background:var(--card-2);color:var(--text);padding:6px 10px;font-size:.76rem;cursor:pointer}
+    button.small-btn{padding:5px 8px;font-size:.7rem;background:#334155;border:none;flex-shrink:0}
+    .card{background:var(--card);border-radius:12px;padding:10px;width:100%}
+    .section-title{font-size:.85rem;font-weight:700;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+    .cal-bar{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center}
+    .cal-date-label{margin-top:6px;font-size:.72rem;color:var(--muted);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+    input,select{width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--card-2);color:var(--text);font-size:.8rem}
+    .res-table,.log-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.62rem;line-height:1.15}
+    .res-table th,.res-table td,.log-table th,.log-table td{padding:4px 2px;border-bottom:1px solid var(--border);text-align:center;word-wrap:break-word;overflow-wrap:anywhere}
+    .res-table th,.log-table th{color:var(--muted);font-weight:700;background:var(--card-2);font-size:.58rem}
+    .res-table th:first-child,.res-table td:first-child,.log-table th:first-child,.log-table td:first-child{text-align:left}
+    .res-table tfoot td{font-weight:700;background:var(--card-2);border-top:2px solid #475569}
+    .nb{display:block;font-size:.52rem;color:var(--muted)}
+    .in-val{color:#4ade80;font-weight:700}.out-val{color:#fbbf24;font-weight:700}.cur-val{color:#c084fc;font-weight:700}.cash-val{color:#38bdf8;font-weight:700}
+    .caisse-summary-box{margin-top:8px;background:var(--card-2);border-left:3px solid var(--mtn);border-radius:8px;padding:8px;font-size:.7rem;line-height:1.35}
+    .op-badge{display:inline-block;padding:2px 4px;border-radius:4px;font-size:.56rem;font-weight:700}
+    .op-MTN{background:var(--mtn);color:#0f172a}.op-MOOV{background:var(--moov);color:#fff}.op-CELTIIS{background:var(--celtiis);color:#0f172a}
+    .watch-pill{display:inline-block;padding:2px 6px;border-radius:999px;font-size:.62rem;font-weight:700;background:rgba(148,163,184,.18);color:#cbd5e1}
+    .watch-pill.armed{background:rgba(22,163,74,.22);color:#4ade80}
+    .muted{color:var(--muted);font-size:.72rem}
   </style>
 </head>
 <body>
@@ -249,15 +46,14 @@
         <img src="./icon1.png" alt="Logo" class="brand-logo" onerror="this.style.display='none'" />
         <h1>Gestion Cabine Momo Bénin</h1>
       </div>
-      <button class="small-btn" onclick="openAndroidAccessibility()">Auto-USSD</button>
+      <button class="small-btn" id="btnAutoUssd" type="button">Auto-USSD</button>
     </div>
     <div class="sub">Suivi USSD &amp; SMS temps réel • Cahier jour/jour</div>
 
-    <!-- Calendrier jour par jour -->
     <div class="card">
       <div class="section-title">
         <span>Calendrier des opérations</span>
-        <select id="viewMode" style="width:auto; padding:3px 6px; font-size:0.68rem;">
+        <select id="viewMode" style="width:auto;padding:3px 6px;font-size:.68rem;">
           <option value="DAY">Jour choisi</option>
           <option value="WEEK">Semaine du jour</option>
           <option value="MONTH">Mois du jour</option>
@@ -276,714 +72,407 @@
       </div>
     </div>
 
-    <!-- Section Résumé du point (Cahier) -->
     <div class="card">
       <div class="section-title">
         <span>Résumé du point (Cahier)</span>
-        <span class="muted" style="font-size:0.65rem;" id="resumeScopeLabel">Jour</span>
+        <span class="muted" style="font-size:.65rem;" id="resumeScopeLabel">Jour</span>
       </div>
-
       <table class="res-table">
-        <thead>
-          <tr>
-            <th style="width:14%">Réseau</th>
-            <th>Vente Crédit</th>
-            <th>Vente Forfait</th>
-            <th>Dépôts</th>
-            <th>Retraits</th>
-            <th>Sortie SIM</th>
-            <th>Reçu SIM</th>
-          </tr>
-        </thead>
+        <thead><tr><th style="width:14%">Réseau</th><th>Vente Crédit</th><th>Vente Forfait</th><th>Dépôts</th><th>Retraits</th><th>Sortie SIM</th><th>Reçu SIM</th></tr></thead>
         <tbody id="resumeBody"></tbody>
         <tfoot id="resumeFoot"></tfoot>
       </table>
-
       <div class="caisse-summary-box" id="caissesSummary"></div>
     </div>
 
-    <!-- Section Opérations du jour (Cahier) -->
     <div class="card">
-      <div class="section-title">
-        <span id="cahierTitle">Opérations du jour (Cahier)</span>
-      </div>
+      <div class="section-title"><span id="cahierTitle">Opérations du jour (Cahier)</span></div>
       <table class="log-table">
-        <thead>
-          <tr>
-            <th style="width:22%; text-align:left;">Numéros de téléphone</th>
-            <th style="width:12%">Réseaux</th>
-            <th style="width:14%">Opérations</th>
-            <th style="width:18%">Nom / Client</th>
-            <th style="width:12%">Montant</th>
-            <th style="width:12%">Nouveau Solde</th>
-            <th style="width:10%">Heure</th>
-          </tr>
-        </thead>
+        <thead><tr><th style="width:22%;text-align:left;">Numéros de téléphone</th><th style="width:12%">Réseaux</th><th style="width:14%">Opérations</th><th style="width:18%">Nom / Client</th><th style="width:12%">Montant</th><th style="width:12%">Nouveau Solde</th><th style="width:10%">Heure</th></tr></thead>
         <tbody id="logBody"></tbody>
       </table>
     </div>
   </div>
 
-  <script>
-    const DB_NAME = "gestion_cabine_momo_db";
-    const STORE = "operations";
-    const PENDING_USSD_STORAGE_KEY = "cabine_pending_ussd_v2";
-    const ACCEPTED_TX_STORAGE_KEY = "cabine_accepted_tx_ids_v2";
-    const NETWORKS = ["MTN", "MOOV", "CELTIIS"];
+<script>
+(() => {
+  "use strict";
+  const DB_NAME="gestion_cabine_momo_db", STORE="operations";
+  const PENDING_KEY="cabine_pending_ussd_v2", ACCEPTED_KEY="cabine_accepted_tx_ids_v2";
+  const NETWORKS=["MTN","MOOV","CELTIIS"];
+  const MAX_AMOUNT=5000000, MAX_TEXT_LEN=2000, PENDING_TTL=24*3600*1000;
 
-    let dbInstance = null;
-    let opsCache = [];
-    let renderScheduled = false;
-    let nativeQueue = Promise.resolve();
+  let dbInstance=null, opsCache=[], renderScheduled=false, nativeQueue=Promise.resolve();
+  let pendingUssdByPhone=loadPendingUssdMap();
+  const acceptedTxIds=loadAcceptedTxSet();
 
-    // Chaque numéro 01xxxxxxxx composé sur USSD reste gardé en attente de son SMS (sans mise à jour si recomposé)
-    let pendingUssdByPhone = loadPendingUssdMap();
-    const acceptedTxIds = loadAcceptedTxSet();
+  // --- SECURITE : échappement obligatoire ---
+  function escapeHtml(s){
+    return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function safeText(v, fallback="—"){
+    const t=String(v??"").trim();
+    return t ? t.slice(0,80) : fallback;
+  }
+  function cleanTxId(v){
+    const t=String(v||"").trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g,"");
+    return (t.length>=3 && t.length<=32) ? t : "";
+  }
+  function validAmount(n){
+    const v=Number(n);
+    return Number.isFinite(v) && v>0 && v<=MAX_AMOUNT && Number.isInteger(v) ? v : 0;
+  }
+  function validPhone(p){ return /^01\d{8}$/.test(String(p||"")) ? String(p) : ""; }
 
-    function loadPendingUssdMap() {
-      try {
-        const raw = localStorage.getItem(PENDING_USSD_STORAGE_KEY);
-        const obj = raw ? JSON.parse(raw) : {};
-        return (obj && typeof obj === "object") ? obj : {};
-      } catch (_) {
-        return {};
+  function loadPendingUssdMap(){
+    try{
+      const o=JSON.parse(localStorage.getItem(PENDING_KEY)||"{}");
+      if(!o||typeof o!=="object") return {};
+      const now=Date.now(), out={};
+      for(const k of Object.keys(o)){
+        const e=o[k];
+        if(validPhone(k) && e && typeof e==="object" && (now-(e.createdAt||0))<PENDING_TTL) out[k]=e;
       }
+      return out;
+    }catch(_){ return {}; }
+  }
+  function savePendingUssdMap(){ try{localStorage.setItem(PENDING_KEY,JSON.stringify(pendingUssdByPhone));}catch(_){} }
+  function loadAcceptedTxSet(){
+    const s=new Set();
+    try{
+      const arr=JSON.parse(localStorage.getItem(ACCEPTED_KEY)||"[]");
+      if(Array.isArray(arr)) for(const id of arr){ const c=cleanTxId(id); if(c) s.add(c); }
+    }catch(_){}
+    return s;
+  }
+  function saveAcceptedTxSet(){ try{localStorage.setItem(ACCEPTED_KEY,JSON.stringify([...acceptedTxIds].slice(-5000)));}catch(_){} }
+
+  document.getElementById("btnAutoUssd").addEventListener("click",()=>{
+    if(window.AndroidBridge && typeof window.AndroidBridge.openAccessibilitySettings==="function"){
+      window.AndroidBridge.openAccessibilitySettings();
     }
+  });
 
-    function savePendingUssdMap() {
-      try {
-        localStorage.setItem(PENDING_USSD_STORAGE_KEY, JSON.stringify(pendingUssdByPhone));
-      } catch (_) {}
+  function updateSessionPill(){
+    const pill=document.getElementById("sessionPill"); if(!pill) return;
+    const n=Object.keys(pendingUssdByPhone).length;
+    pill.className=n>0?"watch-pill armed":"watch-pill";
+    pill.textContent=n>0?`USSD en attente : ${n} n°`:"Veille : 0 USSD en attente";
+  }
+  function toIsoDate(d=new Date()){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+  function parseIsoDate(iso){
+    const p=String(iso||"").split("-");
+    if(p.length!==3) return new Date();
+    const d=new Date(Number(p[0]),Number(p[1])-1,Number(p[2]));
+    return isNaN(d)?new Date():d;
+  }
+  function formatDisplayDate(iso){ const d=parseIsoDate(iso); return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`; }
+  function formatHourMinuteFromTs(ts){ const d=new Date(Number(ts||Date.now())); return `${String(d.getHours()).padStart(2,"0")}h${String(d.getMinutes()).padStart(2,"0")}`; }
+
+  function getDb(){
+    if(dbInstance) return Promise.resolve(dbInstance);
+    return new Promise((resolve,reject)=>{
+      const req=indexedDB.open(DB_NAME,3);
+      req.onupgradeneeded=()=>{ const db=req.result; if(!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE,{keyPath:"id",autoIncrement:true}); };
+      req.onsuccess=()=>{ dbInstance=req.result; resolve(dbInstance); };
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  async function loadAllOpsFromDb(){
+    const db=await getDb();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE,"readonly");
+      const req=tx.objectStore(STORE).getAll();
+      req.onsuccess=()=>{ opsCache=req.result||[]; for(const op of opsCache){ const c=cleanTxId(op.txId); if(c) acceptedTxIds.add(c); } saveAcceptedTxSet(); resolve(opsCache); };
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  function putOpInDb(record){
+    return getDb().then(db=>new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE,"readwrite");
+      const req=tx.objectStore(STORE).put(record);
+      req.onsuccess=()=>{ record.id=req.result; resolve(record); };
+      req.onerror=()=>reject(req.error);
+    }));
+  }
+  function fmtF(n){ return `${Number(n||0).toLocaleString("fr-FR")} F`; }
+
+  function normalizeBeninPhone10(raw){
+    const digits=String(raw||"").replace(/\D+/g,"");
+    if(!digits) return "";
+    if(/^22901\d{8}$/.test(digits)) return "01"+digits.slice(5);
+    if(/^01\d{8}$/.test(digits)) return digits;
+    return "";
+  }
+  function extractAllBeninPhones10(text, explicitPhone){
+    const phones=[]; const add=v=>{ const p=normalizeBeninPhone10(v); if(p && !phones.includes(p)) phones.push(p); };
+    add(explicitPhone);
+    const matches=String(text||"").match(/\+?\s*229\s*01\d{8}\b|\b01\d{8}\b/g)||[];
+    for(const m of matches) add(m);
+    return phones;
+  }
+  function detectNetworkByPhone(phone){
+    const p=normalizeBeninPhone10(phone);
+    if(/^(0140|0141|0142|0143|0144|0173|0190)/.test(p)) return "CELTIIS";
+    if(/^(0160|0161|0163|0164|0165|0194|0195|0196)/.test(p)) return "MOOV";
+    if(/^(0151|0152|0162|0166|0167|0168|0197|0198|0199)/.test(p)) return "MTN";
+    return null;
+  }
+  function detectUssdStartCode(text){
+    const t=String(text||"");
+    if(/\*737(?:#|\*)/.test(t)) return "CELTIIS";
+    if(/\*(?:855|811)(?:#|\*)/.test(t)) return "MOOV";
+    if(/\*840(?:#|\*)/.test(t)) return "MTN";
+    return null;
+  }
+  function extractTxId(text){
+    const m=String(text||"").match(/\b(?:ID|TRANS(?:\s*ID)?|REF|TRANSACTION\s*ID)\s*[:#\-]?\s*([A-Za-z0-9_.\-]{3,32})\b/i);
+    return m ? cleanTxId(m[1]) : "";
+  }
+  function isFailedOrCancelledText(text){ return /(?:[eé]chec|annul[eé]|refus[eé]|insuffisant|interrompu|non\s+effectu[eé]|erreur|impossible)/i.test(text||""); }
+  function isMerchantOperatorTopup(text, phone){
+    const lower=(text||"").toLowerCase();
+    if(!lower) return false;
+    const topup=/(?:approvisionnement|recharge\s+sim|d[eé]p[oô]t\s+marchand|achat\s+uv|cr[eé]dit\s+uv|direction\s+(?:mtn|moov|celtiis)|agence\s+(?:mtn|moov|celtiis))/i.test(lower);
+    const selfBal=!phone && /solde/i.test(lower) && !/(?:retrait|d[eé]p[oô]t|forfait|cr[eé]dit|vendu|envoy[eé]|paiement)/i.test(lower);
+    return topup||selfBal;
+  }
+  function isNoiseOrContactName(name){
+    if(!name) return true;
+    return /(?:gestion\s*facile|kscor|dgi|agenda|acontach|contact|r[eé]pertoire|appel|r[eé]cents|manqu[eé]s|clavier|param[eè]tres|message|bo[îi]te|ussd|momo|mtn|moov|celtiis|solde|montant|frais)/i.test(name);
+  }
+  function extractNameFromText(text){
+    const clean=String(text||"").replace(/\s+/g," ").trim();
+    if(!clean) return null;
+    const labeled=clean.match(/(?:nom(?:\s+du\s+client)?|client|b[eé]n[eé]ficiaire|titulaire|destinataire|exp[eé]diteur|par|vers|de)\s*[:\-]\s*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+(?:\s+[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+){1,3})/i);
+    if(labeled){ const v=labeled[1].trim(); if(!isNoiseOrContactName(v)) return v.slice(0,60); }
+    return null;
+  }
+
+  function parseIncoming(rawText, data, isLiveSms){
+    const clean=String(rawText||"").slice(0,MAX_TEXT_LEN).replace(/\s+/g," ").trim();
+    const lower=clean.toLowerCase();
+    const startNet=data.operator || detectUssdStartCode(clean);
+    let operator=startNet||null;
+    if(!operator){
+      if(/\bceltiis\b|celtiis cash/i.test(lower)) operator="CELTIIS";
+      else if(/\bmoov\b|\bflooz\b/i.test(lower)) operator="MOOV";
+      else if(/\bmtn\b|\bmomo\b|mtn benin/i.test(lower)) operator="MTN";
     }
-
-    function loadAcceptedTxSet() {
-      const set = new Set();
-      try {
-        const raw = localStorage.getItem(ACCEPTED_TX_STORAGE_KEY);
-        const arr = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(arr)) {
-          for (const id of arr) {
-            if (id) set.add(String(id).trim().toUpperCase());
-          }
-        }
-      } catch (_) {}
-      return set;
+    let opType=data.opType||null;
+    if(!opType){
+      if(/\bretrait\b|d[eé]caissement|cash\s*out/i.test(lower)) opType="RETRAIT";
+      else if(/\bd[eé]p[oô]t\b|versement|cash\s*in/i.test(lower)) opType="DEPOT";
+      else if(/\bforfait\b|internet|\bvolume\b|go\b|pack|maxi/i.test(lower)) opType="FORFAIT";
+      else if(/\bcr[eé]dit\b|\bcredit\b|recharge|vous\s+avez\s+envoy[eé]|envoy[eé]/i.test(lower)) opType="CREDIT";
     }
-
-    function saveAcceptedTxSet() {
-      try {
-        localStorage.setItem(ACCEPTED_TX_STORAGE_KEY, JSON.stringify(Array.from(acceptedTxIds)));
-      } catch (_) {}
+    let balance=null;
+    if(data.balAfter!==undefined && data.balAfter!==null && data.balAfter!==""){
+      const b=validAmount(data.balAfter);
+      if(b) balance=b;
+    } else {
+      const bm=clean.match(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?/i);
+      if(bm){ const v=Number(bm[1].replace(/\s+/g,"")); if(v>=0 && v<=MAX_AMOUNT) balance=v; }
     }
-
-    function refreshAcceptedTxIds() {
-      for (const op of opsCache) {
-        if (op && op.txId) {
-          acceptedTxIds.add(String(op.txId).trim().toUpperCase());
-        }
-      }
-      saveAcceptedTxSet();
+    let amount=0, hasExplicitAmount=false;
+    if(data.amount!==undefined && data.amount!==null && data.amount!==""){
+      const v=validAmount(data.amount);
+      if(v){ amount=v; hasExplicitAmount=true; }
+    } else {
+      const withoutSolde=clean.replace(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*\d[\d\s]*(?:F|FCFA)?/gi," ");
+      const amtMatch=withoutSolde.match(/(?:montant|envoy[eé]|vendu|paiement|depot|dépôt|retrait|transfert|forfait|credit|crédit)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?\b/i) || withoutSolde.match(/\b(\d[\d\s]*)\s*(?:F|FCFA)\b/i);
+      if(amtMatch){ const v=validAmount(Number(amtMatch[1].replace(/\s+/g,""))); if(v){ amount=v; hasExplicitAmount=true; } }
     }
-
-    function openAndroidAccessibility() {
-      if (window.AndroidBridge && typeof window.AndroidBridge.openAccessibilitySettings === "function") {
-        window.AndroidBridge.openAccessibilitySettings();
-      }
+    const phones=extractAllBeninPhones10(clean, data.phone||"");
+    const phone=phones[0]||"";
+    if(!operator && phone) operator=detectNetworkByPhone(phone);
+    const txId=cleanTxId(data.txId || extractTxId(clean));
+    let clientName=null;
+    if(opType==="FORFAIT"||opType==="CREDIT") clientName="Client";
+    else {
+      const cand=String(data.clientName||"").trim().slice(0,60);
+      if(cand && !isNoiseOrContactName(cand)) clientName=cand;
+      else clientName=extractNameFromText(clean);
     }
+    return {isLiveSms,startNet,operator,opType,amount,hasExplicitAmount,balance,phones,phone,txId,clientName,failed:isFailedOrCancelledText(clean)||data.cancelled===true,merchantTopup:isMerchantOperatorTopup(clean,phone)};
+  }
 
-    function updateSessionPill() {
-      const pill = document.getElementById("sessionPill");
-      if (!pill) return;
-      const keys = Object.keys(pendingUssdByPhone);
-      if (keys.length > 0) {
-        pill.className = "watch-pill armed";
-        pill.textContent = `USSD en attente : ${keys.length} n°`;
-      } else {
-        pill.className = "watch-pill";
-        pill.textContent = "Veille : 0 USSD en attente";
-      }
-    }
+  // VALIDATION STRICTE DU PAYLOAD ANDROID
+  function sanitizePayload(payload){
+    if(!payload || typeof payload!=="object") return null;
+    const source=String(payload.source||"").toUpperCase().slice(0,20);
+    if(!["SMS","USSD","SCREEN"].includes(source)) return null;
+    const rawText=String(payload.rawText||payload.message||"").slice(0,MAX_TEXT_LEN);
+    if(rawText.length>MAX_TEXT_LEN) return null;
+    return {
+      source,
+      isLiveSms: payload.isLiveSms===true,
+      rawText,
+      operator: NETWORKS.includes(String(payload.operator||"").toUpperCase()) ? String(payload.operator).toUpperCase() : "",
+      opType: ["CREDIT","FORFAIT","DEPOT","RETRAIT"].includes(String(payload.opType||"").toUpperCase()) ? String(payload.opType).toUpperCase() : "",
+      amount: payload.amount,
+      balAfter: payload.balAfter,
+      phone: normalizeBeninPhone10(payload.phone||""),
+      txId: cleanTxId(payload.txId||""),
+      clientName: String(payload.clientName||"").slice(0,60),
+      cancelled: payload.cancelled===true,
+      timestamp: Number(payload.timestamp||payload.msgTimestamp||Date.now()),
+      timeStr: String(payload.timeStr||"").slice(0,10),
+      opDate: String(payload.opDate||"").slice(0,10)
+    };
+  }
 
-    function toIsoDate(d = new Date()) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
-    }
+  window.onNativeEvent=function(payload){
+    nativeQueue=nativeQueue.then(async()=>{
+      try{
+        let raw=payload;
+        if(typeof raw==="string"){ if(raw.length>10000) return; try{ raw=JSON.parse(raw); }catch(_){ return; } }
+        const data=sanitizePayload(raw);
+        if(!data) return;
+        const nowMs=Date.now();
+        const isLiveSms=data.source==="SMS" && data.isLiveSms===true;
+        if(data.source==="SMS" && !isLiveSms) return;
+        const parsed=parseIncoming(data.rawText, data, isLiveSms);
+        if(parsed.merchantTopup) return;
 
-    function parseIsoDate(iso) {
-      const parts = (iso || "").split("-");
-      if (parts.length !== 3) return new Date();
-      return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    }
-
-    function formatDisplayDate(iso) {
-      const d = parseIsoDate(iso);
-      const dd = String(d.getDate()).padStart(2, "0");
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
-      const yyyy = d.getFullYear();
-      return `${dd}/${mm}/${yyyy}`;
-    }
-
-    function formatHourMinuteFromTs(ts) {
-      const d = new Date(Number(ts || Date.now()));
-      return `${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`;
-    }
-
-    function getDb() {
-      if (dbInstance) return Promise.resolve(dbInstance);
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 3);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(STORE)) {
-            db.createObjectStore(STORE, { keyPath: "id", autoIncrement: true });
-          }
-        };
-        req.onsuccess = () => {
-          dbInstance = req.result;
-          resolve(dbInstance);
-        };
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function loadAllOpsFromDb() {
-      const db = await getDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, "readonly");
-        const req = tx.objectStore(STORE).getAll();
-        req.onsuccess = () => {
-          opsCache = req.result || [];
-          refreshAcceptedTxIds();
-          resolve(opsCache);
-        };
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    function putOpInDb(record) {
-      return getDb().then(db => new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, "readwrite");
-        const req = tx.objectStore(STORE).put(record);
-        req.onsuccess = () => {
-          record.id = req.result;
-          resolve(record);
-        };
-        req.onerror = () => reject(req.error);
-      }));
-    }
-
-    function fmtF(n) {
-      return `${Number(n || 0).toLocaleString("fr-FR")} F`;
-    }
-
-    // Normalise tout numéro béninois (+22901xxxxxxxx, 22901xxxxxxxx ou 01xxxxxxxx) en 01xxxxxxxx (10 chiffres)
-    function normalizeBeninPhone10(raw) {
-      const digits = String(raw || "").replace(/\D+/g, "");
-      if (!digits) return "";
-      if (/^229(01\d{8})$/.test(digits)) {
-        return "01" + digits.slice(5);
-      }
-      if (/^01\d{8}$/.test(digits)) {
-        return digits;
-      }
-      return "";
-    }
-
-    function extractAllBeninPhones10(text, explicitPhone) {
-      const phones = [];
-      const addIfValid = (val) => {
-        const p = normalizeBeninPhone10(val);
-        if (p && !phones.includes(p)) phones.push(p);
-      };
-      addIfValid(explicitPhone);
-      const matches = String(text || "").match(/\+?\s*229\s*01\d{8}\b|\b01\d{8}\b/g) || [];
-      for (const m of matches) {
-        addIfValid(m);
-      }
-      return phones;
-    }
-
-    function detectNetworkByPhone(phone) {
-      const p = normalizeBeninPhone10(phone);
-      if (/^(0140|0141|0142|0143|0173)/.test(p)) return "CELTIIS";
-      if (/^(0160|0163|0164|0165|0195|0194)/.test(p)) return "MOOV";
-      if (/^(0167|0161|0151|0162|0166|0168|0197|0196)/.test(p)) return "MTN";
-      return null;
-    }
-
-    function detectUssdStartCode(text) {
-      const t = String(text || "");
-      if (/\*737(?:#|\*)/.test(t)) return "CELTIIS";
-      if (/\*(?:855|811)(?:#|\*)/.test(t)) return "MOOV";
-      if (/\*840(?:#|\*)/.test(t)) return "MTN";
-      return null;
-    }
-
-    function extractTxId(text) {
-      const m = String(text || "").match(/\b(?:ID|TRANS(?:\s*ID)?|REF|TRANSACTION\s*ID)\s*[:#\-]?\s*([A-Za-z0-9_.\-]{3,32})\b/i);
-      return m ? m[1].trim().toUpperCase() : "";
-    }
-
-    function isFailedOrCancelledText(text) {
-      return /(?:[eé]chec|annul[eé]|refus[eé]|insuffisant|interrompu|non\s+effectu[eé]|erreur|impossible)/i.test(text || "");
-    }
-
-    function isMerchantOperatorTopup(text, phone) {
-      const lower = (text || "").toLowerCase();
-      if (!lower) return false;
-      const topup = /(?:approvisionnement|recharge\s+sim|d[eé]p[oô]t\s+marchand|achat\s+uv|cr[eé]dit\s+uv|direction\s+(?:mtn|moov|celtiis)|agence\s+(?:mtn|moov|celtiis))/i.test(lower);
-      const selfBal = !phone && /solde/i.test(lower) && !/(?:retrait|d[eé]p[oô]t|forfait|cr[eé]dit|vendu|envoy[eé]|paiement)/i.test(lower);
-      return topup || selfBal;
-    }
-
-    function isNoiseOrContactName(name) {
-      if (!name) return true;
-      return /(?:gestion\s*facile|kscor|dgi|agenda|acontach|contact|r[eé]pertoire|appel|r[eé]cents|manqu[eé]s|clavier|param[eè]tres|message|bo[îi]te|ussd|momo|mtn|moov|celtiis|solde|montant|frais)/i.test(name);
-    }
-
-    function extractNameFromText(text) {
-      const clean = (text || "").replace(/\s+/g, " ").trim();
-      if (!clean) return null;
-      const labeled = clean.match(/(?:nom(?:\s+du\s+client)?|client|b[eé]n[eé]ficiaire|titulaire|destinataire|exp[eé]diteur|par|vers|de)\s*[:\-]\s*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+(?:\s+[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'\-]+){1,3})/i);
-      if (labeled) {
-        const v = labeled[1].trim();
-        if (!isNoiseOrContactName(v)) return v;
-      }
-      const pair = clean.match(/\b([A-Z]{2,}(?:\s+[A-Z][a-zà-ÿ]+)+|[A-Z][a-zà-ÿ]+(?:\s+[A-Z]{2,})+)\b/);
-      if (pair && !isNoiseOrContactName(pair[1])) {
-        return pair[1].trim();
-      }
-      return null;
-    }
-
-    function parseIncoming(rawText, data, isLiveSms) {
-      const clean = (rawText || "").replace(/\s+/g, " ").trim();
-      const lower = clean.toLowerCase();
-
-      const startNet = data.operator || detectUssdStartCode(clean);
-      let operator = startNet || null;
-      if (!operator) {
-        if (/\bceltiis\b|celtiis cash/i.test(lower)) operator = "CELTIIS";
-        else if (/\bmoov\b|\bflooz\b/i.test(lower)) operator = "MOOV";
-        else if (/\bmtn\b|\bmomo\b|mtn benin/i.test(lower)) operator = "MTN";
-      }
-
-      let opType = data.opType || null;
-      if (!opType) {
-        if (/\bretrait\b|d[eé]caissement|cash\s*out/i.test(lower)) opType = "RETRAIT";
-        else if (/\bd[eé]p[oô]t\b|versement|cash\s*in/i.test(lower)) opType = "DEPOT";
-        else if (/\bforfait\b|internet|\bvolume\b|go\b|pack|maxi/i.test(lower)) opType = "FORFAIT";
-        else if (/\bcr[eé]dit\b|\bcredit\b|recharge|vous\s+avez\s+envoy[eé]|envoy[eé]/i.test(lower)) opType = "CREDIT";
-      }
-
-      let balance = null;
-      const hasExplicitBal = data.balAfter !== undefined && data.balAfter !== null && data.balAfter !== "";
-      if (hasExplicitBal) {
-        balance = Number(data.balAfter);
-      } else {
-        const balMatch = clean.match(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?/i);
-        if (balMatch) balance = Number(balMatch[1].replace(/\s+/g, ""));
-      }
-
-      let amount = 0;
-      let hasExplicitAmount = false;
-      if (data.amount !== undefined && data.amount !== null && data.amount !== "" && Number(data.amount) > 0) {
-        amount = Number(data.amount);
-        hasExplicitAmount = true;
-      } else {
-        const withoutSolde = clean.replace(/(?:nouveau\s+solde|solde\s+actuel(?:\s+est\s+de)?|solde)\s*:?\s*\d[\d\s]*(?:F|FCFA)?/gi, " ");
-        const amtMatch = withoutSolde.match(/(?:montant|envoy[eé]|vendu|paiement|depot|dépôt|retrait|transfert|forfait|credit|crédit)\s*:?\s*(\d[\d\s]*)\s*(?:F|FCFA)?\b/i)
-          || withoutSolde.match(/\b(\d[\d\s]*)\s*(?:F|FCFA)\b/i);
-        if (amtMatch) {
-          amount = Number(amtMatch[1].replace(/\s+/g, ""));
-          if (amount > 0) hasExplicitAmount = true;
-        }
-      }
-
-      const phones = extractAllBeninPhones10(clean, data.phone || "");
-      const phone = phones[0] || "";
-      if (!operator && phone) {
-        operator = detectNetworkByPhone(phone);
-      }
-
-      const txId = String(data.txId || extractTxId(clean) || "").trim().toUpperCase();
-
-      let clientName = null;
-      if (opType === "FORFAIT" || opType === "CREDIT") {
-        clientName = "Client";
-      } else {
-        const candidateName = data.clientName ? String(data.clientName).trim() : null;
-        if (candidateName && !isNoiseOrContactName(candidateName)) {
-          clientName = candidateName;
-        } else {
-          clientName = extractNameFromText(clean);
-        }
-      }
-
-      const failed = isFailedOrCancelledText(clean) || data.cancelled === true;
-      const merchantTopup = isMerchantOperatorTopup(clean, phone);
-
-      return {
-        isLiveSms,
-        startNet,
-        operator,
-        opType,
-        amount: isNaN(amount) ? 0 : amount,
-        hasExplicitAmount,
-        balance: (balance !== null && !isNaN(balance)) ? balance : null,
-        phones,
-        phone,
-        txId,
-        clientName,
-        failed,
-        merchantTopup
-      };
-    }
-
-    window.onNativeEvent = function(payload) {
-      nativeQueue = nativeQueue.then(async () => {
-        try {
-          const data = typeof payload === "string" ? JSON.parse(payload) : (payload || {});
-          const nowMs = Date.now();
-          const sourceUpper = String(data.source || "").toUpperCase();
-          const isLiveSms = sourceUpper === "SMS" && data.isLiveSms === true;
-
-          // Ignore tout événement SMS qui n'est pas un nouvel SMS entrant en direct
-          if (sourceUpper === "SMS" && !isLiveSms) {
-            return;
-          }
-
-          const rawText = String(data.rawText || data.message || "").trim();
-          const parsed = parseIncoming(rawText, data, isLiveSms);
-
-          if (parsed.merchantTopup) {
-            return;
-          }
-
-          // Écran USSD : garde chaque numéro 01xxxxxxxx composé en attente de son SMS
-          // Pas de mise à jour si on recompose un même numéro déjà en attente, et pas d'écrasement des autres numéros
-          if (!isLiveSms) {
-            if (parsed.phones.length > 0) {
-              let changed = false;
-              for (const p of parsed.phones) {
-                if (parsed.failed) {
-                  if (pendingUssdByPhone[p]) {
-                    delete pendingUssdByPhone[p];
-                    changed = true;
-                  }
-                  continue;
-                }
-                if (!pendingUssdByPhone[p]) {
-                  pendingUssdByPhone[p] = {
-                    phone: p,
-                    operator: parsed.operator || detectNetworkByPhone(p) || "MTN",
-                    opType: parsed.opType || null,
-                    amount: (parsed.hasExplicitAmount && parsed.amount > 0) ? parsed.amount : 0,
-                    clientName: (parsed.clientName && !isNoiseOrContactName(parsed.clientName))
-                      ? parsed.clientName
-                      : "",
-                    createdAt: nowMs
-                  };
-                  changed = true;
-                } else {
-                  // Complète uniquement les champs encore vides sans écraser une saisie existante
-                  const entry = pendingUssdByPhone[p];
-                  if (!entry.opType && parsed.opType) {
-                    entry.opType = parsed.opType;
-                    changed = true;
-                  }
-                  if (!(entry.amount > 0) && parsed.hasExplicitAmount && parsed.amount > 0) {
-                    entry.amount = parsed.amount;
-                    changed = true;
-                  }
-                  if (!entry.clientName && parsed.clientName && !isNoiseOrContactName(parsed.clientName)) {
-                    entry.clientName = parsed.clientName;
-                    changed = true;
-                  }
-                }
-              }
-              if (changed) {
-                savePendingUssdMap();
-                updateSessionPill();
+        if(!isLiveSms){
+          if(parsed.phones.length>0){
+            let changed=false;
+            for(const p of parsed.phones){
+              if(parsed.failed){ if(pendingUssdByPhone[p]){ delete pendingUssdByPhone[p]; changed=true; } continue; }
+              if(!pendingUssdByPhone[p]){
+                pendingUssdByPhone[p]={phone:p,operator:parsed.operator||detectNetworkByPhone(p)||"MTN",opType:parsed.opType||null,amount:(parsed.hasExplicitAmount&&parsed.amount>0)?parsed.amount:0,clientName:(parsed.clientName&&!isNoiseOrContactName(parsed.clientName))?parsed.clientName:"",createdAt:nowMs};
+                changed=true;
+              } else {
+                const e=pendingUssdByPhone[p];
+                if(!e.opType && parsed.opType){ e.opType=parsed.opType; changed=true; }
+                if(!(e.amount>0) && parsed.hasExplicitAmount && parsed.amount>0){ e.amount=parsed.amount; changed=true; }
+                if(!e.clientName && parsed.clientName && !isNoiseOrContactName(parsed.clientName)){ e.clientName=parsed.clientName; changed=true; }
               }
             }
-            return;
+            if(changed){ savePendingUssdMap(); updateSessionPill(); }
           }
-
-          // SMS entrant en direct (sans délai bloquant, même des heures après) :
-          // 1) Le numéro 01xxxxxxxx dans le SMS doit correspondre à un numéro composé sur l'écran USSD
-          // 2) On ne vérifie pas l'ID avant d'accepter, mais si l'opération est acceptée on retient son ID en mémoire
-          //    pour ne plus jamais accepter une autre opération ayant le même ID
-          const matchedPhone = parsed.phones.find(p => Boolean(pendingUssdByPhone[p])) || "";
-          if (!matchedPhone) {
-            return;
-          }
-
-          const ussdEntry = pendingUssdByPhone[matchedPhone];
-          const smsTxId = String(parsed.txId || "").trim().toUpperCase();
-
-          refreshAcceptedTxIds();
-          if (smsTxId && acceptedTxIds.has(smsTxId)) {
-            return;
-          }
-
-          const finalAmount = (parsed.hasExplicitAmount && parsed.amount > 0)
-            ? parsed.amount
-            : (ussdEntry.amount > 0 ? ussdEntry.amount : 0);
-
-          if (!(finalAmount > 0)) {
-            return;
-          }
-
-          const finalOperator = parsed.operator || ussdEntry.operator || detectNetworkByPhone(matchedPhone) || "MTN";
-          const finalOpType = parsed.opType || ussdEntry.opType || "CREDIT";
-          const finalClientName = (finalOpType === "FORFAIT" || finalOpType === "CREDIT")
-            ? "Client"
-            : (parsed.clientName || ussdEntry.clientName || "—");
-
-          const eventTs = Number(data.timestamp || data.msgTimestamp || nowMs);
-          const timeStr = String(data.timeStr || formatHourMinuteFromTs(eventTs));
-          const opDate = String(data.opDate || toIsoDate(new Date(eventTs)));
-
-          const record = {
-            opDate,
-            operator: finalOperator,
-            opType: finalOpType,
-            amount: finalAmount,
-            phone: matchedPhone,
-            clientName: finalClientName,
-            txId: smsTxId,
-            balAfter: parsed.balance,
-            timeStr,
-            createdAt: nowMs
-          };
-
-          const saved = await putOpInDb(record);
-          opsCache.push(saved);
-
-          if (smsTxId) {
-            acceptedTxIds.add(smsTxId);
-            saveAcceptedTxSet();
-          }
-
-          delete pendingUssdByPhone[matchedPhone];
-          savePendingUssdMap();
-          updateSessionPill();
-          scheduleRender();
-        } catch (e) {
-          console.error("onNativeEvent error:", e);
+          return;
         }
-      });
-      return nativeQueue;
-    };
 
-    function matchesSelectedPeriod(item, selectedIso, mode) {
-      const refDate = parseIsoDate(selectedIso);
-      const itemIso = item.opDate || toIsoDate(new Date(item.createdAt || Date.now()));
-      const itemDate = parseIsoDate(itemIso);
+        const matchedPhone=parsed.phones.find(p=>Boolean(pendingUssdByPhone[p]))||"";
+        if(!matchedPhone) return;
+        const ussdEntry=pendingUssdByPhone[matchedPhone];
+        const smsTxId=cleanTxId(parsed.txId);
+        if(smsTxId && acceptedTxIds.has(smsTxId)) return;
+        const finalAmount=(parsed.hasExplicitAmount && parsed.amount>0)?parsed.amount:(ussdEntry.amount>0?ussdEntry.amount:0);
+        if(!(finalAmount>0)) return;
+        const finalOperator=parsed.operator||ussdEntry.operator||detectNetworkByPhone(matchedPhone)||"MTN";
+        const finalOpType=parsed.opType||ussdEntry.opType||"CREDIT";
+        const finalClientName=(finalOpType==="FORFAIT"||finalOpType==="CREDIT")?"Client":(parsed.clientName||ussdEntry.clientName||"—");
+        const eventTs=Number.isFinite(data.timestamp)?data.timestamp:nowMs;
+        const timeStr=data.timeStr||formatHourMinuteFromTs(eventTs);
+        const opDate=/^\d{4}-\d{2}-\d{2}$/.test(data.opDate)?data.opDate:toIsoDate(new Date(eventTs));
+        const record={opDate,operator:finalOperator,opType:finalOpType,amount:finalAmount,phone:matchedPhone,clientName:safeText(finalClientName,"—"),txId:smsTxId,balAfter:parsed.balance,timeStr:safeText(timeStr),createdAt:nowMs};
+        const saved=await putOpInDb(record);
+        opsCache.push(saved);
+        if(smsTxId){ acceptedTxIds.add(smsTxId); saveAcceptedTxSet(); }
+        delete pendingUssdByPhone[matchedPhone];
+        savePendingUssdMap(); updateSessionPill(); scheduleRender();
+      }catch(e){ console.error("onNativeEvent error:",e); }
+    });
+    return nativeQueue;
+  };
 
-      if (mode === "DAY") return itemIso === selectedIso;
-      if (mode === "WEEK") {
-        const refStart = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() - ((refDate.getDay() + 6) % 7));
-        const refEnd = new Date(refStart.getFullYear(), refStart.getMonth(), refStart.getDate() + 7);
-        return itemDate >= refStart && itemDate < refEnd;
-      }
-      if (mode === "MONTH") {
-        return itemDate.getFullYear() === refDate.getFullYear() && itemDate.getMonth() === refDate.getMonth();
-      }
-      return itemDate.getFullYear() === refDate.getFullYear();
+  function matchesSelectedPeriod(item,selectedIso,mode){
+    const refDate=parseIsoDate(selectedIso);
+    const itemIso=item.opDate||toIsoDate(new Date(item.createdAt||Date.now()));
+    const itemDate=parseIsoDate(itemIso);
+    if(mode==="DAY") return itemIso===selectedIso;
+    if(mode==="WEEK"){ const refStart=new Date(refDate.getFullYear(),refDate.getMonth(),refDate.getDate()-((refDate.getDay()+6)%7)); const refEnd=new Date(refStart.getFullYear(),refStart.getMonth(),refStart.getDate()+7); return itemDate>=refStart && itemDate<refEnd; }
+    if(mode==="MONTH") return itemDate.getFullYear()===refDate.getFullYear() && itemDate.getMonth()===refDate.getMonth();
+    return itemDate.getFullYear()===refDate.getFullYear();
+  }
+  function scheduleRender(){ if(renderScheduled) return; renderScheduled=true; requestAnimationFrame(()=>{ renderScheduled=false; renderNow(); }); }
+
+  // RENDU SÉCURISÉ : on construit avec textContent, jamais innerHTML avec données
+  function cell(text, cls=""){
+    const td=document.createElement("td"); if(cls) td.className=cls; td.textContent=text; return td;
+  }
+  function renderNow(){
+    const selectedIso=document.getElementById("selectedDate").value||toIsoDate();
+    const mode=document.getElementById("viewMode").value;
+    document.getElementById("activeDateText").textContent=`Date sélectionnée : ${formatDisplayDate(selectedIso)}`;
+    updateSessionPill();
+    const modeSel=document.getElementById("viewMode");
+    const modeLabel=modeSel.options[modeSel.selectedIndex].text;
+    document.getElementById("resumeScopeLabel").textContent=`${modeLabel} • ${formatDisplayDate(selectedIso)}`;
+    document.getElementById("cahierTitle").textContent=`Opérations (${modeLabel}) • ${formatDisplayDate(selectedIso)}`;
+    const periodOps=opsCache.filter(op=>matchesSelectedPeriod(op,selectedIso,mode));
+    const stats={};
+    for(const net of NETWORKS) stats[net]={credit:0,creditNb:0,forfait:0,forfaitNb:0,depot:0,depotNb:0,retrait:0,retraitNb:0,sortieSim:0,recuSim:0,caisseCourant:0,caissePhysique:0};
+    for(const item of periodOps){
+      const s=stats[item.operator]; if(!s) continue;
+      const amt=validAmount(item.amount);
+      if(item.opType==="CREDIT"){ s.credit+=amt; s.creditNb++; s.sortieSim+=amt; s.caisseCourant-=amt; s.caissePhysique+=amt; }
+      else if(item.opType==="FORFAIT"){ s.forfait+=amt; s.forfaitNb++; s.sortieSim+=amt; s.caisseCourant-=amt; s.caissePhysique+=amt; }
+      else if(item.opType==="DEPOT"){ s.depot+=amt; s.depotNb++; s.sortieSim+=amt; s.caisseCourant-=amt; s.caissePhysique+=amt; }
+      else if(item.opType==="RETRAIT"){ s.retrait+=amt; s.retraitNb++; s.recuSim+=amt; s.caisseCourant+=amt; s.caissePhysique-=amt; }
     }
+    const tot={credit:0,creditNb:0,forfait:0,forfaitNb:0,depot:0,depotNb:0,retrait:0,retraitNb:0,sortieSim:0,recuSim:0,caisseCourant:0,caissePhysique:0};
+    for(const net of NETWORKS){ const s=stats[net]; for(const k of Object.keys(tot)) tot[k]+=s[k]; }
 
-    function scheduleRender() {
-      if (renderScheduled) return;
-      renderScheduled = true;
-      requestAnimationFrame(() => {
-        renderScheduled = false;
-        renderNow();
-      });
+    const resumeBody=document.getElementById("resumeBody"); resumeBody.innerHTML="";
+    for(const net of NETWORKS){
+      const s=stats[net]; const tr=document.createElement("tr");
+      const tdNet=document.createElement("td"); const badge=document.createElement("span"); badge.className=`op-badge op-${net}`; badge.textContent=net; tdNet.appendChild(badge); tr.appendChild(tdNet);
+      const mk=(val,nb)=>{ const td=document.createElement("td"); td.textContent=fmtF(val); const sp=document.createElement("span"); sp.className="nb"; sp.textContent=`Nb: ${nb}`; td.appendChild(sp); return td; };
+      tr.appendChild(mk(s.credit,s.creditNb)); tr.appendChild(mk(s.forfait,s.forfaitNb)); tr.appendChild(mk(s.depot,s.depotNb)); tr.appendChild(mk(s.retrait,s.retraitNb));
+      tr.appendChild(cell(fmtF(s.sortieSim),"out-val")); tr.appendChild(cell(fmtF(s.recuSim),"in-val"));
+      resumeBody.appendChild(tr);
     }
+    const resumeFoot=document.getElementById("resumeFoot"); resumeFoot.innerHTML="";
+    const trF=document.createElement("tr");
+    trF.appendChild(cell("Totaux"));
+    const mkF=(val,nb)=>{ const td=document.createElement("td"); td.textContent=fmtF(val); const sp=document.createElement("span"); sp.className="nb"; sp.textContent=`Nb: ${nb}`; td.appendChild(sp); return td; };
+    trF.appendChild(mkF(tot.credit,tot.creditNb)); trF.appendChild(mkF(tot.forfait,tot.forfaitNb)); trF.appendChild(mkF(tot.depot,tot.depotNb)); trF.appendChild(mkF(tot.retrait,tot.retraitNb));
+    trF.appendChild(cell(fmtF(tot.sortieSim),"out-val")); trF.appendChild(cell(fmtF(tot.recuSim),"in-val"));
+    resumeFoot.appendChild(trF);
 
-    function renderNow() {
-      const selectedIso = document.getElementById("selectedDate").value || toIsoDate();
-      const mode = document.getElementById("viewMode").value;
-
-      document.getElementById("activeDateText").textContent = `Date sélectionnée : ${formatDisplayDate(selectedIso)}`;
-      updateSessionPill();
-
-      const modeSel = document.getElementById("viewMode");
-      const modeLabel = modeSel.options[modeSel.selectedIndex].text;
-      document.getElementById("resumeScopeLabel").textContent = `${modeLabel} • ${formatDisplayDate(selectedIso)}`;
-      document.getElementById("cahierTitle").textContent = `Opérations (${modeLabel}) • ${formatDisplayDate(selectedIso)}`;
-
-      const periodOps = opsCache.filter(op => matchesSelectedPeriod(op, selectedIso, mode));
-
-      const stats = {};
-      for (const net of NETWORKS) {
-        stats[net] = {
-          credit: 0, creditNb: 0,
-          forfait: 0, forfaitNb: 0,
-          depot: 0, depotNb: 0,
-          retrait: 0, retraitNb: 0,
-          sortieSim: 0,
-          recuSim: 0,
-          caisseCourant: 0,
-          caissePhysique: 0
-        };
-      }
-
-      for (const item of periodOps) {
-        const s = stats[item.operator];
-        if (!s) continue;
-        const amt = Number(item.amount || 0);
-
-        if (item.opType === "CREDIT") {
-          s.credit += amt; s.creditNb += 1;
-          s.sortieSim += amt;
-          s.caisseCourant -= amt;
-          s.caissePhysique += amt;
-        } else if (item.opType === "FORFAIT") {
-          s.forfait += amt; s.forfaitNb += 1;
-          s.sortieSim += amt;
-          s.caisseCourant -= amt;
-          s.caissePhysique += amt;
-        } else if (item.opType === "DEPOT") {
-          s.depot += amt; s.depotNb += 1;
-          s.sortieSim += amt;
-          s.caisseCourant -= amt;
-          s.caissePhysique += amt;
-        } else if (item.opType === "RETRAIT") {
-          s.retrait += amt; s.retraitNb += 1;
-          s.recuSim += amt;
-          s.caisseCourant += amt;
-          s.caissePhysique -= amt;
-        }
-      }
-
-      const tot = {
-        credit: 0, creditNb: 0,
-        forfait: 0, forfaitNb: 0,
-        depot: 0, depotNb: 0,
-        retrait: 0, retraitNb: 0,
-        sortieSim: 0,
-        recuSim: 0,
-        caisseCourant: 0,
-        caissePhysique: 0
-      };
-
-      for (const net of NETWORKS) {
-        const s = stats[net];
-        tot.credit += s.credit; tot.creditNb += s.creditNb;
-        tot.forfait += s.forfait; tot.forfaitNb += s.forfaitNb;
-        tot.depot += s.depot; tot.depotNb += s.depotNb;
-        tot.retrait += s.retrait; tot.retraitNb += s.retraitNb;
-        tot.sortieSim += s.sortieSim;
-        tot.recuSim += s.recuSim;
-        tot.caisseCourant += s.caisseCourant;
-        tot.caissePhysique += s.caissePhysique;
-      }
-
-      document.getElementById("resumeBody").innerHTML = NETWORKS.map(net => {
-        const s = stats[net];
-        return `
-          <tr>
-            <td><span class="op-badge op-${net}">${net}</span></td>
-            <td>${fmtF(s.credit)}<span class="nb">Nb: ${s.creditNb}</span></td>
-            <td>${fmtF(s.forfait)}<span class="nb">Nb: ${s.forfaitNb}</span></td>
-            <td>${fmtF(s.depot)}<span class="nb">Nb: ${s.depotNb}</span></td>
-            <td>${fmtF(s.retrait)}<span class="nb">Nb: ${s.retraitNb}</span></td>
-            <td class="out-val">${fmtF(s.sortieSim)}</td>
-            <td class="in-val">${fmtF(s.recuSim)}</td>
-          </tr>
-        `;
-      }).join("");
-
-      document.getElementById("resumeFoot").innerHTML = `
-        <tr>
-          <td>Totaux</td>
-          <td>${fmtF(tot.credit)}<span class="nb">Nb: ${tot.creditNb}</span></td>
-          <td>${fmtF(tot.forfait)}<span class="nb">Nb: ${tot.forfaitNb}</span></td>
-          <td>${fmtF(tot.depot)}<span class="nb">Nb: ${tot.depotNb}</span></td>
-          <td>${fmtF(tot.retrait)}<span class="nb">Nb: ${tot.retraitNb}</span></td>
-          <td class="out-val">${fmtF(tot.sortieSim)}</td>
-          <td class="in-val">${fmtF(tot.recuSim)}</td>
-        </tr>
-      `;
-
-      document.getElementById("caissesSummary").innerHTML =
-        NETWORKS.map(net => {
-          const s = stats[net];
-          return `<div><span class="op-badge op-${net}">${net}</span> Caisse courant: <strong class="cur-val">${fmtF(s.caisseCourant)}</strong> • Caisse physique: <strong class="cash-val">${fmtF(s.caissePhysique)}</strong></div>`;
-        }).join("") +
-        `<div><strong>Totaux</strong> : Caisse courant <strong class="cur-val">${fmtF(tot.caisseCourant)}</strong> • Caisse physique <strong class="cash-val">${fmtF(tot.caissePhysique)}</strong></div>` +
-        `<div class="muted">Caisse courant : + Retraits / - Crédit, Forfait, Dépôts • Caisse physique : + Crédit, Forfait, Dépôts / - Retraits</div>`;
-
-      const logBody = document.getElementById("logBody");
-      if (!periodOps.length) {
-        logBody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Aucune opération sur cette date.</td></tr>`;
-        return;
-      }
-
-      const sliceOps = periodOps.slice(-120).reverse();
-      logBody.innerHTML = sliceOps.map(op => {
-        const opTypeLabel = op.opType === "DEPOT"
-          ? "Dépôt"
-          : (op.opType === "RETRAIT" ? "Retrait" : (op.opType === "FORFAIT" ? "Forfait" : "Crédit"));
-        const safeClient = isNoiseOrContactName(op.clientName) ? "—" : op.clientName;
-        return `
-          <tr>
-            <td style="text-align:left;"><strong>${op.phone}</strong></td>
-            <td><span class="op-badge op-${op.operator}">${op.operator}</span></td>
-            <td>${opTypeLabel}</td>
-            <td>${safeClient}</td>
-            <td class="${op.opType === 'RETRAIT' ? 'in-val' : 'out-val'}">${fmtF(op.amount)}</td>
-            <td>${op.balAfter !== null && op.balAfter !== undefined ? fmtF(op.balAfter) : '—'}</td>
-            <td style="color:var(--muted); font-size:0.55rem;">${op.timeStr}</td>
-          </tr>
-        `;
-      }).join("");
+    const caisses=document.getElementById("caissesSummary"); caisses.innerHTML="";
+    for(const net of NETWORKS){
+      const s=stats[net]; const div=document.createElement("div");
+      const b=document.createElement("span"); b.className=`op-badge op-${net}`; b.textContent=net; div.appendChild(b);
+      div.appendChild(document.createTextNode(` Caisse courant: ${fmtF(s.caisseCourant)} • Caisse physique: ${fmtF(s.caissePhysique)}`));
+      caisses.appendChild(div);
     }
+    const divT=document.createElement("div"); divT.textContent=`Totaux : Caisse courant ${fmtF(tot.caisseCourant)} • Caisse physique ${fmtF(tot.caissePhysique)}`;
+    const divM=document.createElement("div"); divM.className="muted"; divM.textContent="Caisse courant : + Retraits / - Crédit, Forfait, Dépôts • Caisse physique : + Crédit, Forfait, Dépôts / - Retraits";
+    caisses.appendChild(divT); caisses.appendChild(divM);
 
-    document.getElementById("btnPrevDay").addEventListener("click", () => {
-      const d = parseIsoDate(document.getElementById("selectedDate").value);
-      d.setDate(d.getDate() - 1);
-      document.getElementById("selectedDate").value = toIsoDate(d);
-      scheduleRender();
-    });
+    const logBody=document.getElementById("logBody"); logBody.innerHTML="";
+    if(!periodOps.length){
+      const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=7; td.className="muted"; td.style.textAlign="center"; td.textContent="Aucune opération sur cette date."; tr.appendChild(td); logBody.appendChild(tr); return;
+    }
+    for(const op of periodOps.slice(-120).reverse()){
+      const tr=document.createElement("tr");
+      const tdPhone=document.createElement("td"); tdPhone.style.textAlign="left"; const strong=document.createElement("strong"); strong.textContent=safeText(op.phone); tdPhone.appendChild(strong); tr.appendChild(tdPhone);
+      const tdOp=document.createElement("td"); const badge=document.createElement("span"); badge.className=`op-badge op-${op.operator}`; badge.textContent=safeText(op.operator); tdOp.appendChild(badge); tr.appendChild(tdOp);
+      const label=op.opType==="DEPOT"?"Dépôt":op.opType==="RETRAIT"?"Retrait":op.opType==="FORFAIT"?"Forfait":"Crédit";
+      tr.appendChild(cell(label));
+      const safeClient=isNoiseOrContactName(op.clientName)?"—":safeText(op.clientName,"—");
+      tr.appendChild(cell(safeClient));
+      tr.appendChild(cell(fmtF(validAmount(op.amount)), op.opType==="RETRAIT"?"in-val":"out-val"));
+      tr.appendChild(cell(op.balAfter!==null && op.balAfter!==undefined ? fmtF(validAmount(op.balAfter)) : "—"));
+      const tdTime=cell(safeText(op.timeStr)); tdTime.style.color="var(--muted)"; tdTime.style.fontSize=".55rem"; tr.appendChild(tdTime);
+      logBody.appendChild(tr);
+    }
+  }
 
-    document.getElementById("btnNextDay").addEventListener("click", () => {
-      const d = parseIsoDate(document.getElementById("selectedDate").value);
-      d.setDate(d.getDate() + 1);
-      document.getElementById("selectedDate").value = toIsoDate(d);
-      scheduleRender();
-    });
-
-    document.getElementById("btnToday").addEventListener("click", () => {
-      document.getElementById("selectedDate").value = toIsoDate();
-      scheduleRender();
-    });
-
-    document.getElementById("selectedDate").addEventListener("change", scheduleRender);
-    document.getElementById("viewMode").addEventListener("change", scheduleRender);
-
-    window.addEventListener("pageshow", async () => {
-      await loadAllOpsFromDb();
-      renderNow();
-    });
-
-    document.addEventListener("visibilitychange", async () => {
-      if (document.visibilityState === "visible") {
-        await loadAllOpsFromDb();
-        renderNow();
-      }
-    });
-
-    (async () => {
-      document.getElementById("selectedDate").value = toIsoDate();
-      await loadAllOpsFromDb();
-      renderNow();
-    })();
-  </script>
+  document.getElementById("btnPrevDay").addEventListener("click",()=>{ const d=parseIsoDate(document.getElementById("selectedDate").value); d.setDate(d.getDate()-1); document.getElementById("selectedDate").value=toIsoDate(d); scheduleRender(); });
+  document.getElementById("btnNextDay").addEventListener("click",()=>{ const d=parseIsoDate(document.getElementById("selectedDate").value); d.setDate(d.getDate()+1); document.getElementById("selectedDate").value=toIsoDate(d); scheduleRender(); });
+  document.getElementById("btnToday").addEventListener("click",()=>{ document.getElementById("selectedDate").value=toIsoDate(); scheduleRender(); });
+  document.getElementById("selectedDate").addEventListener("change",scheduleRender);
+  document.getElementById("viewMode").addEventListener("change",scheduleRender);
+  window.addEventListener("pageshow",async()=>{ await loadAllOpsFromDb(); renderNow(); });
+  document.addEventListener("visibilitychange",async()=>{ if(document.visibilityState==="visible"){ await loadAllOpsFromDb(); renderNow(); } });
+  (async()=>{ document.getElementById("selectedDate").value=toIsoDate(); await loadAllOpsFromDb(); renderNow(); })();
+})();
+</script>
 </body>
 </html>
