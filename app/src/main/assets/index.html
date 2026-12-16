@@ -48,7 +48,6 @@
       <button class="small-btn" id="btnAutoUssd" type="button">Auto-USSD</button>
     </div>
     <div class="sub">Suivi USSD &amp; SMS temps réel • Cahier jour/jour</div>
-
     <div class="card">
       <div class="section-title">
         <span>Calendrier des opérations</span>
@@ -70,7 +69,6 @@
         <span class="watch-pill" id="sessionPill">Veille : 0 USSD en attente</span>
       </div>
     </div>
-
     <div class="card">
       <div class="section-title">
         <span>Résumé du point (Cahier)</span>
@@ -82,7 +80,6 @@
         <tfoot id="resumeFoot"></tfoot>
       </table>
     </div>
-
     <div class="card">
       <div class="section-title"><span id="cahierTitle">Opérations du jour (Cahier)</span></div>
       <table class="log-table">
@@ -91,7 +88,6 @@
       </table>
     </div>
   </div>
-
 <script>
 (() => {
   "use strict";
@@ -99,28 +95,17 @@
   const PENDING_KEY="cabine_pending_ussd_v2", ACCEPTED_KEY="cabine_accepted_tx_ids_v2";
   const NETWORKS=["MTN","MOOV","CELTIIS"];
   const MAX_AMOUNT=5000000, MAX_TEXT_LEN=2000, PENDING_TTL=24*3600*1000;
-
   let dbInstance=null, opsCache=[], renderScheduled=false, nativeQueue=Promise.resolve();
   let pendingUssdByPhone=loadPendingUssdMap();
   const acceptedTxIds=loadAcceptedTxSet();
-
-  function escapeHtml(s){
-    return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  }
-  function safeText(v, fallback="—"){
-    const t=String(v??"").trim();
-    return t ? t.slice(0,80) : fallback;
-  }
+  function escapeHtml(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function safeText(v, fallback="—"){ const t=String(v??"").trim(); return t ? t.slice(0,80) : fallback; }
   function cleanTxId(v){
     const t=String(v||"").trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g,"");
     return (t.length>=3 && t.length<=32) ? t : "";
   }
-  function validAmount(n){
-    const v=Number(n);
-    return Number.isFinite(v) && v>0 && v<=MAX_AMOUNT && Number.isInteger(v) ? v : 0;
-  }
+  function validAmount(n){ const v=Number(n); return Number.isFinite(v) && v>0 && v<=MAX_AMOUNT && Number.isInteger(v) ? v : 0; }
   function validPhone(p){ return /^01\d{8}$/.test(String(p||"")) ? String(p) : ""; }
-
   function loadPendingUssdMap(){
     try{
       const o=JSON.parse(localStorage.getItem(PENDING_KEY)||"{}");
@@ -143,13 +128,9 @@
     return s;
   }
   function saveAcceptedTxSet(){ try{localStorage.setItem(ACCEPTED_KEY,JSON.stringify([...acceptedTxIds].slice(-5000)));}catch(_){} }
-
   document.getElementById("btnAutoUssd").addEventListener("click",()=>{
-    if(window.AndroidBridge && typeof window.AndroidBridge.openAccessibilitySettings==="function"){
-      window.AndroidBridge.openAccessibilitySettings();
-    }
+    if(window.AndroidBridge && typeof window.AndroidBridge.openAccessibilitySettings==="function"){ window.AndroidBridge.openAccessibilitySettings(); }
   });
-
   function updateSessionPill(){
     const pill=document.getElementById("sessionPill"); if(!pill) return;
     const n=Object.keys(pendingUssdByPhone).length;
@@ -165,7 +146,6 @@
   }
   function formatDisplayDate(iso){ const d=parseIsoDate(iso); return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`; }
   function formatHourMinuteFromTs(ts){ const d=new Date(Number(ts||Date.now())); return `${String(d.getHours()).padStart(2,"0")}h${String(d.getMinutes()).padStart(2,"0")}`; }
-
   function getDb(){
     if(dbInstance) return Promise.resolve(dbInstance);
     return new Promise((resolve,reject)=>{
@@ -193,7 +173,6 @@
     }));
   }
   function fmtF(n){ return `${Number(n||0).toLocaleString("fr-FR")} F`; }
-
   function normalizeBeninPhone10(raw){
     const digits=String(raw||"").replace(/\D+/g,"");
     if(!digits) return "";
@@ -223,8 +202,14 @@
     return null;
   }
   function extractTxId(text){
-    const m=String(text||"").match(/\b(?:ID|TRANS(?:\s*ID)?|REF|TRANSACTION\s*ID)\s*[:#\-]?\s*([A-Za-z0-9_.\-]{3,32})\b/i);
-    return m ? cleanTxId(m[1]) : "";
+    const clean=String(text||"");
+    // Formes MTN : ID: XXX, ID transaction: XXX, Transaction ID: XXX, Ref: XXX, ID de transaction XXX
+    const m=clean.match(/\b(?:ID(?:\s+de\s+transaction|\s+transaction)?|TRANS(?:ACTION)?(?:\s*ID)?|REF(?:ERENCE)?|NUM(?:ERO)?\s*(?:DE\s*)?TRANSACTION)\s*[:#\-]?\s*([A-Za-z0-9_.\-]{4,32})\b/i);
+    if(m) return cleanTxId(m[1]);
+    // Fallback : un long token alphanumerique apres "ID" sans separateur
+    const m2=clean.match(/\bID\s+([A-Za-z0-9]{6,32})\b/i);
+    if(m2) return cleanTxId(m2[1]);
+    return "";
   }
   function isFailedOrCancelledText(text){ return /(?:[eé]chec|annul[eé]|refus[eé]|insuffisant|interrompu|non\s+effectu[eé]|erreur|impossible)/i.test(text||""); }
   function isMerchantOperatorTopup(text, phone){
@@ -246,24 +231,25 @@
     return null;
   }
 
-  /* ===== AJOUT UNIQUEMENT : VENTE CREDIT MTN - DOUBLE ECRAN USSD =====
-     Etape 1 : Confirmer vente de 1000 FCFA de credit au 22901XXXXXXXX. Entrer code PIN pour confirmer
-     Etape 2 : Vente de credit de 1000 FCFA pour 22901XXXXXXXX. Solde Courant: Y FCFA
-     Regle : meme numero + meme montant exactement, sinon rejet. Anti-doublon strict.
-     Forfait MTN n'est JAMAIS touche par cette fonction.
+  /* ===== VENTE CREDIT MTN UNIQUEMENT =====
+     USSD Etape 1 : Confirmer vente de 1000 FCFA de credit au 22901XXXXXXXX. Entrer code PIN
+     USSD Etape 2 : Vente de credit de 1000 FCFA pour 22901XXXXXXXX. Solde Courant: Y FCFA
+     -> USSD donne numero + montant, en attente, n'enregistre RIEN
+     SMS MTN : montant + ID transaction, pas de numero
+     -> Validation = montant USSD == montant SMS exactement
+     -> Anti-doublon = ID transaction UNIQUEMENT. Meme ID relu = ignore. Meme numero + meme montant mais ID different = 2 ventes.
+     Forfait MTN JAMAIS touche.
   */
   function parseMtnCreditUssd(text){
     const clean=String(text||"").replace(/\s+/g," ").trim();
     const lower=clean.toLowerCase();
     if(/\bforfait\b/.test(lower)) return {isMtnCredit:false};
-    // Etape 1
     const s1=clean.match(/confirmer\s+vente\s+de\s+(\d[\d\s\.]*)\s*(?:F|FCFA)?\s+de\s+cr[eé]dit\s+au\s+(\+?\s*229\s*01\d{8}|\b01\d{8}\b)/i);
     if(s1){
       const amt=validAmount(Number(String(s1[1]).replace(/[\s\.]/g,"")));
       const ph=normalizeBeninPhone10(s1[2]);
       if(amt && ph) return {isMtnCredit:true, stage:"CONFIRM", amount:amt, phone:ph, balance:null};
     }
-    // Etape 2
     const s2=clean.match(/vente\s+de\s+cr[eé]dit\s+de\s+(\d[\d\s\.]*)\s*(?:F|FCFA)?\s+pour\s+(\+?\s*229\s*01\d{8}|\b01\d{8}\b)/i);
     if(s2){
       const amt=validAmount(Number(String(s2[1]).replace(/[\s\.]/g,"")));
@@ -276,8 +262,6 @@
     }
     return {isMtnCredit:false};
   }
-  // Cle anti-doublon compatible avec cleanTxId (sans |) : MTNCREDIT-01XXXXXXXX-MONTANT-DATE
-  function getMtnCreditDedupKey(phone, amount, opDate){ return cleanTxId(`MTNCREDIT-${phone}-${amount}-${opDate}`); }
 
   function parseIncoming(rawText, data, isLiveSms){
     const clean=String(rawText||"").slice(0,MAX_TEXT_LEN).replace(/\s+/g," ").trim();
@@ -326,7 +310,6 @@
     }
     return {isLiveSms,startNet,operator,opType,amount,hasExplicitAmount,balance,phones,phone,txId,clientName,failed:isFailedOrCancelledText(clean)||data.cancelled===true,merchantTopup:isMerchantOperatorTopup(clean,phone)};
   }
-
   function sanitizePayload(payload){
     if(!payload || typeof payload!=="object") return null;
     const source=String(payload.source||"").toUpperCase().slice(0,20);
@@ -350,7 +333,6 @@
       opDate: String(payload.opDate||"").slice(0,10)
     };
   }
-
   window.onNativeEvent=function(payload){
     nativeQueue=nativeQueue.then(async()=>{
       try{
@@ -362,53 +344,52 @@
         const isLiveSms=data.source==="SMS" && data.isLiveSms===true;
         if(data.source==="SMS" && !isLiveSms) return;
 
-        // ===== PRIORITE 1 - CREDIT MTN UNIQUEMENT (USSD, sans SMS) =====
+        // ===== CREDIT MTN UNIQUEMENT =====
         if(!isLiveSms){
           const mtnCredit=parseMtnCreditUssd(data.rawText);
           if(mtnCredit.isMtnCredit && mtnCredit.phone && mtnCredit.amount>0){
-            const opDate=/^\d{4}-\d{2}-\d{2}$/.test(data.opDate)?data.opDate:toIsoDate(new Date(Number.isFinite(data.timestamp)?data.timestamp:nowMs));
-            // Etape 1 : on memorise, on n'enregistre RIEN
-            if(mtnCredit.stage==="CONFIRM"){
-              pendingUssdByPhone[mtnCredit.phone]={phone:mtnCredit.phone,operator:"MTN",opType:"CREDIT",amount:mtnCredit.amount,clientName:"Client",stage:"CONFIRM",createdAt:nowMs};
-              savePendingUssdMap(); updateSessionPill();
-              return;
-            }
-            // Etape 2 : conformite stricte numero + montant
-            if(mtnCredit.stage==="SUCCESS"){
-              const pending=pendingUssdByPhone[mtnCredit.phone];
-              if(!pending || pending.stage!=="CONFIRM") return; // pas de CONFIRM avant = on ne valide pas
-              if(pending.amount!==mtnCredit.amount) return; // montant different meme de 1F = rejet
-              const dedupKey=getMtnCreditDedupKey(mtnCredit.phone,mtnCredit.amount,opDate);
-              if(!dedupKey) return;
-              if(acceptedTxIds.has(dedupKey)) { delete pendingUssdByPhone[mtnCredit.phone]; savePendingUssdMap(); updateSessionPill(); return; }
-              // Double verification dans la base (anti-doublon strict)
-              if(opsCache.some(o=>cleanTxId(o.txId)===dedupKey)) { delete pendingUssdByPhone[mtnCredit.phone]; savePendingUssdMap(); updateSessionPill(); return; }
-              const record={opDate,operator:"MTN",opType:"CREDIT",amount:mtnCredit.amount,phone:mtnCredit.phone,clientName:"Client",txId:dedupKey,balAfter:mtnCredit.balance,timeStr:safeText(data.timeStr||formatHourMinuteFromTs(Number.isFinite(data.timestamp)?data.timestamp:nowMs)),createdAt:nowMs};
+            // Etape 1 ou 2 : on met en attente numero + montant + solde, on n'enregistre RIEN
+            pendingUssdByPhone[mtnCredit.phone]={phone:mtnCredit.phone,operator:"MTN",opType:"CREDIT",amount:mtnCredit.amount,clientName:"Client",stage:mtnCredit.stage,balAfter:mtnCredit.balance,createdAt:nowMs};
+            savePendingUssdMap(); updateSessionPill();
+            return; // on attend le SMS pour valider
+          }
+        } else {
+          // SMS : si c'est une vente credit MTN (montant + ID, sans numero)
+          const low=String(data.rawText||"").toLowerCase();
+          if(/cr[eé]dit|vente/.test(low) && !/\bforfait\b/.test(low)){
+            const parsedSms=parseIncoming(data.rawText, data, true);
+            const smsAmount=parsedSms.amount>0 ? parsedSms.amount : 0;
+            const smsTxId=cleanTxId(parsedSms.txId);
+            if(smsAmount>0 && smsTxId){
+              // Anti-doublon = ID transaction UNIQUEMENT. Une transaction = un seul ID.
+              if(acceptedTxIds.has(smsTxId)) return; // meme SMS relu 2 fois
+              if(opsCache.some(o=>cleanTxId(o.txId)===smsTxId)) return;
+              // Validation = montant SMS EXACTEMENT egal au montant USSD en attente
+              const pendingEntry=Object.values(pendingUssdByPhone).find(e=>e.operator==="MTN" && e.opType==="CREDIT" && e.amount===smsAmount);
+              if(!pendingEntry) return; // pas d'USSD avec ce montant = on n'enregistre pas
+              const opDate=/^\d{4}-\d{2}-\d{2}$/.test(data.opDate)?data.opDate:toIsoDate(new Date(Number.isFinite(data.timestamp)?data.timestamp:nowMs));
+              const record={opDate,operator:"MTN",opType:"CREDIT",amount:smsAmount,phone:pendingEntry.phone,clientName:"Client",txId:smsTxId,balAfter:(pendingEntry.balAfter!==undefined && pendingEntry.balAfter!==null)?pendingEntry.balAfter:parsedSms.balance,timeStr:safeText(data.timeStr||formatHourMinuteFromTs(Number.isFinite(data.timestamp)?data.timestamp:nowMs)),createdAt:nowMs};
               const saved=await putOpInDb(record);
               opsCache.push(saved);
-              acceptedTxIds.add(dedupKey); saveAcceptedTxSet();
-              delete pendingUssdByPhone[mtnCredit.phone];
+              acceptedTxIds.add(smsTxId); saveAcceptedTxSet();
+              delete pendingUssdByPhone[pendingEntry.phone];
               savePendingUssdMap(); updateSessionPill(); scheduleRender();
               return;
             }
+            // SMS credit sans ID ou sans montant = on ignore, on attend un vrai SMS
+            return;
           }
-        } else {
-          // SMS : si c'est un SMS de vente credit MTN (sans numero), on l'ignore, deja gere par USSD
-          const low=String(data.rawText||"").toLowerCase();
-          if(/vente\s+de\s+cr[eé]dit/i.test(low) && !/\bforfait\b/i.test(low)) return;
         }
 
         // ===== RESTE INCHANGE : FORFAIT MTN + TOUT LE RESTE =====
         const parsed=parseIncoming(data.rawText, data, isLiveSms);
         if(parsed.merchantTopup) return;
-
         if(!isLiveSms){
           if(parsed.phones.length>0){
             let changed=false;
             for(const p of parsed.phones){
               if(parsed.failed){ if(pendingUssdByPhone[p]){ delete pendingUssdByPhone[p]; changed=true; } continue; }
-              // Ne pas ecraser une attente CREDIT MTN en CONFIRM
-              if(pendingUssdByPhone[p] && pendingUssdByPhone[p].stage==="CONFIRM" && pendingUssdByPhone[p].operator==="MTN" && pendingUssdByPhone[p].opType==="CREDIT") continue;
+              if(pendingUssdByPhone[p] && pendingUssdByPhone[p].stage && pendingUssdByPhone[p].operator==="MTN" && pendingUssdByPhone[p].opType==="CREDIT") continue;
               if(!pendingUssdByPhone[p]){
                 pendingUssdByPhone[p]={phone:p,operator:parsed.operator||detectNetworkByPhone(p)||"MTN",opType:parsed.opType||null,amount:(parsed.hasExplicitAmount&&parsed.amount>0)?parsed.amount:0,clientName:(parsed.clientName&&!isNoiseOrContactName(parsed.clientName))?parsed.clientName:"",createdAt:nowMs};
                 changed=true;
@@ -423,7 +404,6 @@
           }
           return;
         }
-
         const matchedPhone=parsed.phones.find(p=>Boolean(pendingUssdByPhone[p]))||"";
         if(!matchedPhone) return;
         const ussdEntry=pendingUssdByPhone[matchedPhone];
@@ -447,7 +427,6 @@
     });
     return nativeQueue;
   };
-
   function matchesSelectedPeriod(item,selectedIso,mode){
     const refDate=parseIsoDate(selectedIso);
     const itemIso=item.opDate||toIsoDate(new Date(item.createdAt||Date.now()));
@@ -458,7 +437,6 @@
     return itemDate.getFullYear()===refDate.getFullYear();
   }
   function scheduleRender(){ if(renderScheduled) return; renderScheduled=true; requestAnimationFrame(()=>{ renderScheduled=false; renderNow(); }); }
-
   function cell(text, cls=""){
     const td=document.createElement("td"); if(cls) td.className=cls; td.textContent=text; return td;
   }
@@ -472,7 +450,6 @@
     document.getElementById("resumeScopeLabel").textContent=`${modeLabel} • ${formatDisplayDate(selectedIso)}`;
     document.getElementById("cahierTitle").textContent=`Opérations (${modeLabel}) • ${formatDisplayDate(selectedIso)}`;
     const periodOps=opsCache.filter(op=>matchesSelectedPeriod(op,selectedIso,mode));
-    // Caisses enlevees : on ne calcule plus caisseCourant / caissePhysique
     const stats={};
     for(const net of NETWORKS) stats[net]={credit:0,creditNb:0,forfait:0,forfaitNb:0,depot:0,depotNb:0,retrait:0,retraitNb:0,sortieSim:0,recuSim:0};
     for(const item of periodOps){
@@ -485,7 +462,6 @@
     }
     const tot={credit:0,creditNb:0,forfait:0,forfaitNb:0,depot:0,depotNb:0,retrait:0,retraitNb:0,sortieSim:0,recuSim:0};
     for(const net of NETWORKS){ const s=stats[net]; for(const k of Object.keys(tot)) tot[k]+=s[k]; }
-
     const resumeBody=document.getElementById("resumeBody"); resumeBody.innerHTML="";
     for(const net of NETWORKS){
       const s=stats[net]; const tr=document.createElement("tr");
@@ -502,7 +478,6 @@
     trF.appendChild(mkF(tot.credit,tot.creditNb)); trF.appendChild(mkF(tot.forfait,tot.forfaitNb)); trF.appendChild(mkF(tot.depot,tot.depotNb)); trF.appendChild(mkF(tot.retrait,tot.retraitNb));
     trF.appendChild(cell(fmtF(tot.sortieSim),"out-val")); trF.appendChild(cell(fmtF(tot.recuSim),"in-val"));
     resumeFoot.appendChild(trF);
-
     const logBody=document.getElementById("logBody"); logBody.innerHTML="";
     if(!periodOps.length){
       const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=7; td.className="muted"; td.style.textAlign="center"; td.textContent="Aucune opération sur cette date."; tr.appendChild(td); logBody.appendChild(tr); return;
@@ -521,7 +496,6 @@
       logBody.appendChild(tr);
     }
   }
-
   document.getElementById("btnPrevDay").addEventListener("click",()=>{ const d=parseIsoDate(document.getElementById("selectedDate").value); d.setDate(d.getDate()-1); document.getElementById("selectedDate").value=toIsoDate(d); scheduleRender(); });
   document.getElementById("btnNextDay").addEventListener("click",()=>{ const d=parseIsoDate(document.getElementById("selectedDate").value); d.setDate(d.getDate()+1); document.getElementById("selectedDate").value=toIsoDate(d); scheduleRender(); });
   document.getElementById("btnToday").addEventListener("click",()=>{ document.getElementById("selectedDate").value=toIsoDate(); scheduleRender(); });
