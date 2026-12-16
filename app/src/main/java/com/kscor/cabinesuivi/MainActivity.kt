@@ -101,7 +101,7 @@ class MainActivity : AppCompatActivity() {
                 obj.put("operator", o.optString("operator"))
                 obj.put("rawText", o.optString("body"))
                 obj.put("source", "SMS")
-                obj.put("isLiveSms", false)
+                obj.put("isLiveSms", true)
                 obj.put("timestamp", o.optLong("ts"))
                 obj.put("autoCommit", true)
                 // Même format que CabineEventBus, donc même loi Crédit / Dépôt
