@@ -25,7 +25,6 @@
             </intent-filter>
         </activity>
 
-        <!-- SMS : même appli fermée, Android réveille ce receiver -->
         <receiver
             android:name=".SmsReceiver"
             android:exported="true"
@@ -35,7 +34,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Redémarre le service de veille après redémarrage du téléphone -->
         <receiver
             android:name=".BootReceiver"
             android:exported="true">
@@ -45,9 +43,9 @@
             </intent-filter>
         </receiver>
 
-        <!-- CORRIGÉ : .CabineForegroundService à la racine, pas .service. -->
+        <!-- TON EMPLACEMENT, on ne change plus : .service.CabineForegroundService -->
         <service
-            android:name=".CabineForegroundService"
+            android:name=".service.CabineForegroundService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
