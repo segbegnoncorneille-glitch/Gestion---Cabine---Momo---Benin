@@ -203,10 +203,8 @@
   }
   function extractTxId(text){
     const clean=String(text||"");
-    // Formes MTN : ID: XXX, ID transaction: XXX, Transaction ID: XXX, Ref: XXX, ID de transaction XXX
     const m=clean.match(/\b(?:ID(?:\s+de\s+transaction|\s+transaction)?|TRANS(?:ACTION)?(?:\s*ID)?|REF(?:ERENCE)?|NUM(?:ERO)?\s*(?:DE\s*)?TRANSACTION)\s*[:#\-]?\s*([A-Za-z0-9_.\-]{4,32})\b/i);
     if(m) return cleanTxId(m[1]);
-    // Fallback : un long token alphanumerique apres "ID" sans separateur
     const m2=clean.match(/\bID\s+([A-Za-z0-9]{6,32})\b/i);
     if(m2) return cleanTxId(m2[1]);
     return "";
@@ -235,9 +233,10 @@
      USSD Etape 1 : Confirmer vente de 1000 FCFA de credit au 22901XXXXXXXX. Entrer code PIN
      USSD Etape 2 : Vente de credit de 1000 FCFA pour 22901XXXXXXXX. Solde Courant: Y FCFA
      -> USSD donne numero + montant, en attente, n'enregistre RIEN
-     SMS MTN : montant + ID transaction, pas de numero
+     SMS reel MTN : "Paiement 1000F a SELL 2026-12-16 05:09:25 Frais :0F Solde:65F ID:13654420279"
+     -> SMS donne montant (apres Paiement) + ID transaction, pas de numero
      -> Validation = montant USSD == montant SMS exactement
-     -> Anti-doublon = ID transaction UNIQUEMENT. Meme ID relu = ignore. Meme numero + meme montant mais ID different = 2 ventes.
+     -> Anti-doublon = ID transaction UNIQUEMENT
      Forfait MTN JAMAIS touche.
   */
   function parseMtnCreditUssd(text){
@@ -261,6 +260,22 @@
       }
     }
     return {isMtnCredit:false};
+  }
+  // SMS reel MTN Credit : "Paiement 1000F a SELL ... Frais:0F Solde:65F ID:13654420279"
+  function parseMtnCreditSms(text){
+    const clean=String(text||"").replace(/\s+/g," ").trim();
+    const lower=clean.toLowerCase();
+    if(/\bforfait\b/.test(lower)) return null;
+    if(!/paiement/i.test(clean)) return null;
+    if(!/\bSELL\b/i.test(clean)) return null;
+    if(!/\bID\s*:/i.test(clean)) return null;
+    const mAmount=clean.match(/paiement\s+(\d[\d\s\.]*)\s*(?:F|FCFA)?\s+a\s+SELL/i);
+    const amount=mAmount ? validAmount(Number(String(mAmount[1]).replace(/[\s\.]/g,""))) : 0;
+    if(!amount) return null;
+    const mId=clean.match(/\bID\s*:\s*([A-Za-z0-9_.\-]{4,32})/i);
+    const txId=mId ? cleanTxId(mId[1]) : "";
+    if(!txId) return null;
+    return {amount, txId};
   }
 
   function parseIncoming(rawText, data, isLiveSms){
@@ -348,35 +363,26 @@
         if(!isLiveSms){
           const mtnCredit=parseMtnCreditUssd(data.rawText);
           if(mtnCredit.isMtnCredit && mtnCredit.phone && mtnCredit.amount>0){
-            // Etape 1 ou 2 : on met en attente numero + montant + solde, on n'enregistre RIEN
             pendingUssdByPhone[mtnCredit.phone]={phone:mtnCredit.phone,operator:"MTN",opType:"CREDIT",amount:mtnCredit.amount,clientName:"Client",stage:mtnCredit.stage,balAfter:mtnCredit.balance,createdAt:nowMs};
             savePendingUssdMap(); updateSessionPill();
-            return; // on attend le SMS pour valider
+            return;
           }
         } else {
-          // SMS : si c'est une vente credit MTN (montant + ID, sans numero)
-          const low=String(data.rawText||"").toLowerCase();
-          if(/cr[eé]dit|vente/.test(low) && !/\bforfait\b/.test(low)){
-            const parsedSms=parseIncoming(data.rawText, data, true);
-            const smsAmount=parsedSms.amount>0 ? parsedSms.amount : 0;
-            const smsTxId=cleanTxId(parsedSms.txId);
-            if(smsAmount>0 && smsTxId){
-              // Anti-doublon = ID transaction UNIQUEMENT. Une transaction = un seul ID.
-              if(acceptedTxIds.has(smsTxId)) return; // meme SMS relu 2 fois
-              if(opsCache.some(o=>cleanTxId(o.txId)===smsTxId)) return;
-              // Validation = montant SMS EXACTEMENT egal au montant USSD en attente
-              const pendingEntry=Object.values(pendingUssdByPhone).find(e=>e.operator==="MTN" && e.opType==="CREDIT" && e.amount===smsAmount);
-              if(!pendingEntry) return; // pas d'USSD avec ce montant = on n'enregistre pas
-              const opDate=/^\d{4}-\d{2}-\d{2}$/.test(data.opDate)?data.opDate:toIsoDate(new Date(Number.isFinite(data.timestamp)?data.timestamp:nowMs));
-              const record={opDate,operator:"MTN",opType:"CREDIT",amount:smsAmount,phone:pendingEntry.phone,clientName:"Client",txId:smsTxId,balAfter:(pendingEntry.balAfter!==undefined && pendingEntry.balAfter!==null)?pendingEntry.balAfter:parsedSms.balance,timeStr:safeText(data.timeStr||formatHourMinuteFromTs(Number.isFinite(data.timestamp)?data.timestamp:nowMs)),createdAt:nowMs};
-              const saved=await putOpInDb(record);
-              opsCache.push(saved);
-              acceptedTxIds.add(smsTxId); saveAcceptedTxSet();
-              delete pendingUssdByPhone[pendingEntry.phone];
-              savePendingUssdMap(); updateSessionPill(); scheduleRender();
-              return;
-            }
-            // SMS credit sans ID ou sans montant = on ignore, on attend un vrai SMS
+          const mtnSms=parseMtnCreditSms(data.rawText);
+          if(mtnSms){
+            const smsAmount=mtnSms.amount;
+            const smsTxId=mtnSms.txId;
+            if(acceptedTxIds.has(smsTxId)) return;
+            if(opsCache.some(o=>cleanTxId(o.txId)===smsTxId)) return;
+            const pendingEntry=Object.values(pendingUssdByPhone).find(e=>e.operator==="MTN" && e.opType==="CREDIT" && e.amount===smsAmount);
+            if(!pendingEntry) return;
+            const opDate=/^\d{4}-\d{2}-\d{2}$/.test(data.opDate)?data.opDate:toIsoDate(new Date(Number.isFinite(data.timestamp)?data.timestamp:nowMs));
+            const record={opDate,operator:"MTN",opType:"CREDIT",amount:smsAmount,phone:pendingEntry.phone,clientName:"Client",txId:smsTxId,balAfter:(pendingEntry.balAfter!==undefined && pendingEntry.balAfter!==null)?pendingEntry.balAfter:null,timeStr:safeText(data.timeStr||formatHourMinuteFromTs(Number.isFinite(data.timestamp)?data.timestamp:nowMs)),createdAt:nowMs};
+            const saved=await putOpInDb(record);
+            opsCache.push(saved);
+            acceptedTxIds.add(smsTxId); saveAcceptedTxSet();
+            delete pendingUssdByPhone[pendingEntry.phone];
+            savePendingUssdMap(); updateSessionPill(); scheduleRender();
             return;
           }
         }
