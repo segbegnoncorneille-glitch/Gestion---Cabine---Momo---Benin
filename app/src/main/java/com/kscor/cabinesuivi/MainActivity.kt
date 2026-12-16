@@ -14,6 +14,7 @@ import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.kscor.cabinesuivi.service.CabineForegroundService
 import org.json.JSONArray
 import org.json.JSONObject
 
