@@ -10,7 +10,6 @@ object SmsQueue {
     private const val KEY = "pending_sms"
 
     // Appelé par SmsReceiver quand l'appli est fermée
-    // Ça sauvegarde le SMS pour le rejouer 1 seule fois après
     fun save(context: Context, operator: String, body: String, ts: Long) {
         try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -27,16 +26,24 @@ object SmsQueue {
     }
 
     // Appelé par MainActivity au retour
-    // Ça donne la liste ET ça efface tout de suite
-    // Donc pas de 2ème reconfirmation
-    fun drain(context: Context): JSONArray {
+    // Retourne List<JSONObject> pour que MainActivity puisse faire o.optString()
+    // Et efface tout de suite, donc pas de 2ème reconfirmation
+    fun drain(context: Context): List<JSONObject> {
         return try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val old = prefs.getString(KEY, "[]") ?: "[]"
             prefs.edit().remove(KEY).apply()
-            JSONArray(old)
+            val arr = JSONArray(old)
+            val out = ArrayList<JSONObject>()
+            for (i in 0 until arr.length()) {
+                try {
+                    out.add(arr.getJSONObject(i))
+                } catch (e: Exception) {
+                }
+            }
+            out
         } catch (e: Exception) {
-            JSONArray()
+            emptyList()
         }
     }
 }
