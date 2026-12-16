@@ -229,15 +229,13 @@
     return null;
   }
 
-  /* ===== VENTE CREDIT MTN UNIQUEMENT =====
+  /* ===== VENTE CREDIT MTN UNIQUEMENT - A COTE DE LA LOI GENERALE =====
      USSD Etape 1 : Confirmer vente de 1000 FCFA de credit au 22901XXXXXXXX. Entrer code PIN
      USSD Etape 2 : Vente de credit de 1000 FCFA pour 22901XXXXXXXX. Solde Courant: Y FCFA
-     -> USSD donne numero + montant, en attente, n'enregistre RIEN
-     SMS reel MTN : "Paiement 1000F a SELL 2026-12-16 05:09:25 Frais :0F Solde:65F ID:13654420279"
-     -> SMS donne montant (apres Paiement) + ID transaction, pas de numero
+     SMS MTN MoMo : "Paiement 1000F a SELL 2026-12-16 05:09:25 Frais :0F Solde:65F ID:13654420279"
+     -> SMS : valeur directe, pas de mot "Montant". Montant = chiffre juste avant "a SELL".
      -> Validation = montant USSD == montant SMS exactement
      -> Anti-doublon = ID transaction UNIQUEMENT
-     Forfait MTN JAMAIS touche.
   */
   function parseMtnCreditUssd(text){
     const clean=String(text||"").replace(/\s+/g," ").trim();
@@ -261,15 +259,14 @@
     }
     return {isMtnCredit:false};
   }
-  // SMS reel MTN Credit : "Paiement 1000F a SELL ... Frais:0F Solde:65F ID:13654420279"
+  // CORRIGE : valeur directe, pas de mot "Montant". On prend le chiffre juste avant "a SELL".
   function parseMtnCreditSms(text){
     const clean=String(text||"").replace(/\s+/g," ").trim();
-    const lower=clean.toLowerCase();
-    if(/\bforfait\b/.test(lower)) return null;
+    if(/\bforfait\b/i.test(clean)) return null;
     if(!/paiement/i.test(clean)) return null;
     if(!/\bSELL\b/i.test(clean)) return null;
     if(!/\bID\s*:/i.test(clean)) return null;
-    const mAmount=clean.match(/paiement\s+(\d[\d\s\.]*)\s*(?:F|FCFA)?\s+a\s+SELL/i);
+    const mAmount=clean.match(/(\d[\d\s\.]*)\s*(?:F|FCFA)?\s+a\s+SELL/i);
     const amount=mAmount ? validAmount(Number(String(mAmount[1]).replace(/[\s\.]/g,""))) : 0;
     if(!amount) return null;
     const mId=clean.match(/\bID\s*:\s*([A-Za-z0-9_.\-]{4,32})/i);
@@ -359,7 +356,7 @@
         const isLiveSms=data.source==="SMS" && data.isLiveSms===true;
         if(data.source==="SMS" && !isLiveSms) return;
 
-        // ===== CREDIT MTN UNIQUEMENT =====
+        // ===== A COTE DE LA LOI GENERALE : CREDIT MTN UNIQUEMENT =====
         if(!isLiveSms){
           const mtnCredit=parseMtnCreditUssd(data.rawText);
           if(mtnCredit.isMtnCredit && mtnCredit.phone && mtnCredit.amount>0){
@@ -387,7 +384,7 @@
           }
         }
 
-        // ===== RESTE INCHANGE : FORFAIT MTN + TOUT LE RESTE =====
+        // ===== LOI GENERALE INCHANGEE =====
         const parsed=parseIncoming(data.rawText, data, isLiveSms);
         if(parsed.merchantTopup) return;
         if(!isLiveSms){
