@@ -1,11 +1,9 @@
 package com.kscor.cabinesuivi.ussd
 
 import android.accessibilityservice.AccessibilityService
-import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.kscor.cabinesuivi.CabineEventBus
-import com.kscor.cabinesuivi.SmsQueue
 
 class BalanceAccessibilityService : AccessibilityService() {
     private var currentOperator: String? = null
@@ -128,34 +126,18 @@ class BalanceAccessibilityService : AccessibilityService() {
             .containsMatchIn(fullText)
 
         if (currentOperator != null) {
-            val ts = System.currentTimeMillis()
-            val autoCommit = isFinalConfirmation && (currentAmount ?: 0L) > 0L
-
-            // CORRECTION SANS FAUTE : 1 seul chemin, jamais les 2
-            // Si MainActivity est ouverte (listener présent) -> emit en direct, comme avant
-            // Si MainActivity est fermée / balayée (listener null) -> save dans SmsQueue, rejoué à la réouverture
-            // On ne sauve en fermé que sur confirmation finale, pour ne pas sauver les écrans intermédiaires
-            if (CabineEventBus.listener != null) {
-                CabineEventBus.emit(
-                    operator = currentOperator,
-                    opType = currentOpType,
-                    amount = currentAmount,
-                    phone = currentPhone,
-                    balAfter = newBalance,
-                    rawText = fullText,
-                    source = "USSD",
-                    isLiveSms = false,
-                    timestamp = ts,
-                    autoCommit = autoCommit
-                )
-            } else {
-                if (autoCommit) {
-                    try {
-                        SmsQueue.save(this, currentOperator!!, fullText, ts)
-                        sendBroadcast(Intent("com.kscor.cabinesuivi.NEW_SMS_QUEUED"))
-                    } catch (e: Exception) { }
-                }
-            }
+            CabineEventBus.emit(
+                operator = currentOperator,
+                opType = currentOpType,
+                amount = currentAmount,
+                phone = currentPhone,
+                balAfter = newBalance,
+                rawText = fullText,
+                source = "USSD",
+                isLiveSms = false,
+                timestamp = System.currentTimeMillis(),
+                autoCommit = isFinalConfirmation && (currentAmount ?: 0L) > 0L
+            )
 
             if (isFinalConfirmation && newBalance != null) {
                 currentOpType = null
