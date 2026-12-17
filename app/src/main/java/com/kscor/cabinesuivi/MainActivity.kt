@@ -25,9 +25,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 1 SEULE LIGNE AJOUTÉE : pour que CabineEventBus puisse sauver dans SmsQueue quand c'est fermé
-        CabineEventBus.init(this)
-
         // 1. LANCE LE SERVICE DE VEILLE, même appli fermée après
         // C'est lui qui garde "Cabine en veille" dans la barre de notification
         // Sans lui, Android tue tout quand tu balayes
