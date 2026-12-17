@@ -1,16 +1,17 @@
 package com.kscor.cabinesuivi.ussd
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import com.kscor.cabinesuivi.CabineEventBus
+import com.kscor.cabinesuivi.SmsQueue
 
 class BalanceAccessibilityService : AccessibilityService() {
     private var currentOperator: String? = null
     private var currentOpType: String? = null
     private var currentAmount: Long? = null
     private var currentPhone: String? = null
-    private var lastEmittedText: String = ""
+    private var lastSavedText: String = ""
 
     private val blockedPackageKeywords = listOf(
         "messaging",
@@ -38,8 +39,7 @@ class BalanceAccessibilityService : AccessibilityService() {
         val texts = mutableListOf<String>()
         collectText(root, texts)
         val fullText = texts.joinToString(" ").replace("\\s+".toRegex(), " ").trim()
-        if (fullText.isEmpty() || fullText == lastEmittedText) return
-        lastEmittedText = fullText
+        if (fullText.isEmpty() || fullText == lastSavedText) return
 
         // Ignore explicit messaging / inbox UI text
         if (Regex("\\b(bo[îi]te\\s+de\\s+r[eé]ception|messages?|conversations?|agenda|contacts?)\\b", RegexOption.IGNORE_CASE)
@@ -125,21 +125,17 @@ class BalanceAccessibilityService : AccessibilityService() {
         val isFinalConfirmation = Regex("vous\\s+avez\\s+vendu|vous\\s+avez\\s+envoy[eé]|paiement\\s+\\d|succ[eè]s|effectu[eé]|confirm[eé]|nouveau\\s+solde", RegexOption.IGNORE_CASE)
             .containsMatchIn(fullText)
 
-        if (currentOperator != null) {
-            CabineEventBus.emit(
-                operator = currentOperator,
-                opType = currentOpType,
-                amount = currentAmount,
-                phone = currentPhone,
-                balAfter = newBalance,
-                rawText = fullText,
-                source = "USSD",
-                isLiveSms = false,
-                timestamp = System.currentTimeMillis(),
-                autoCommit = isFinalConfirmation && (currentAmount ?: 0L) > 0L
-            )
+        // CORRECTION : on ne sauve QUE sur confirmation finale, et on sauve dans SmsQueue
+        // Comme SmsReceiver. Même appli fermée, c'est sauvé.
+        // Pas de emit, sinon ça se perd quand MainActivity est morte.
+        if (currentOperator != null && isFinalConfirmation && (currentAmount ?: 0L) > 0L) {
+            lastSavedText = fullText
+            try {
+                SmsQueue.save(this, currentOperator!!, fullText, System.currentTimeMillis())
+                sendBroadcast(Intent("com.kscor.cabinesuivi.NEW_SMS_QUEUED"))
+            } catch (e: Exception) { }
 
-            if (isFinalConfirmation && newBalance != null) {
+            if (newBalance != null) {
                 currentOpType = null
                 currentAmount = null
                 currentPhone = null
