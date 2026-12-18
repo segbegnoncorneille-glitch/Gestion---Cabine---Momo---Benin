@@ -8,11 +8,13 @@ import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import com.kscor.cabinesuivi.CabineEventBus
 
 class CabineForegroundService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        CabineEventBus.init(this)
         startForeground(1, buildNotification())
     }
 
