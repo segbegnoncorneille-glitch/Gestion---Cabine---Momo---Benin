@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f59e0b" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https:;" />
   <title>Gestion Cabine Momo Bénin</title>
   <style>
     :root{--bg:#0f172a;--card:#1e293b;--card-2:#0f172a;--border:#334155;--text:#f8fafc;--muted:#94a3b8;--mtn:#f59e0b;--moov:#0284c7;--celtiis:#10b981}
@@ -228,15 +228,6 @@
     if(labeled){ const v=labeled[1].trim(); if(!isNoiseOrContactName(v)) return v.slice(0,60); }
     return null;
   }
-
-  /* ===== VENTE CREDIT MTN UNIQUEMENT - A COTE DE LA LOI GENERALE =====
-     USSD Etape 1 : Confirmer vente de 1000 FCFA de credit au 22901XXXXXXXX. Entrer code PIN
-     USSD Etape 2 : Vente de credit de 1000 FCFA pour 22901XXXXXXXX. Solde Courant: Y FCFA
-     SMS MTN MoMo : "Paiement 1000F a SELL 2026-12-16 05:09:25 Frais :0F Solde:65F ID:13654420279"
-     -> SMS : valeur directe, pas de mot "Montant". Montant = chiffre juste avant "a SELL".
-     -> Validation = montant USSD == montant SMS exactement
-     -> Anti-doublon = ID transaction UNIQUEMENT
-  */
   function parseMtnCreditUssd(text){
     const clean=String(text||"").replace(/\s+/g," ").trim();
     const lower=clean.toLowerCase();
@@ -259,7 +250,6 @@
     }
     return {isMtnCredit:false};
   }
-  // CORRIGE : valeur directe, pas de mot "Montant". On prend le chiffre juste avant "a SELL".
   function parseMtnCreditSms(text){
     const clean=String(text||"").replace(/\s+/g," ").trim();
     if(/\bforfait\b/i.test(clean)) return null;
@@ -274,7 +264,6 @@
     if(!txId) return null;
     return {amount, txId};
   }
-
   function parseIncoming(rawText, data, isLiveSms){
     const clean=String(rawText||"").slice(0,MAX_TEXT_LEN).replace(/\s+/g," ").trim();
     const lower=clean.toLowerCase();
@@ -331,6 +320,7 @@
     return {
       source,
       isLiveSms: payload.isLiveSms===true,
+      autoCommit: payload.autoCommit===true,
       rawText,
       operator: NETWORKS.includes(String(payload.operator||"").toUpperCase()) ? String(payload.operator).toUpperCase() : "",
       opType: ["CREDIT","FORFAIT","DEPOT","RETRAIT"].includes(String(payload.opType||"").toUpperCase()) ? String(payload.opType).toUpperCase() : "",
@@ -353,10 +343,9 @@
         const data=sanitizePayload(raw);
         if(!data) return;
         const nowMs=Date.now();
-        const isLiveSms=data.source==="SMS" && data.isLiveSms===true;
+        const isReplaySms = data.source==="SMS" && data.autoCommit===true;
+        const isLiveSms = (data.source==="SMS" && data.isLiveSms===true) || isReplaySms;
         if(data.source==="SMS" && !isLiveSms) return;
-
-        // ===== A COTE DE LA LOI GENERALE : CREDIT MTN UNIQUEMENT =====
         if(!isLiveSms){
           const mtnCredit=parseMtnCreditUssd(data.rawText);
           if(mtnCredit.isMtnCredit && mtnCredit.phone && mtnCredit.amount>0){
@@ -383,8 +372,6 @@
             return;
           }
         }
-
-        // ===== LOI GENERALE INCHANGEE =====
         const parsed=parseIncoming(data.rawText, data, isLiveSms);
         if(parsed.merchantTopup) return;
         if(!isLiveSms){
