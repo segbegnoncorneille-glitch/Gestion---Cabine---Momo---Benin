@@ -8,35 +8,66 @@ object SmsQueue {
 
     private const val PREFS = "cabine_sms_queue"
     private const val KEY = "pending_sms"
+    private val lock = Any()
 
-    // Appelé par SmsReceiver quand l'appli est fermée
-    // Ça sauvegarde le SMS pour le rejouer 1 seule fois après
     fun save(context: Context, operator: String, body: String, ts: Long) {
-        try {
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val old = prefs.getString(KEY, "[]") ?: "[]"
-            val arr = JSONArray(old)
-            val obj = JSONObject()
-            obj.put("operator", operator)
-            obj.put("body", body)
-            obj.put("ts", ts)
-            arr.put(obj)
-            prefs.edit().putString(KEY, arr.toString()).apply()
-        } catch (e: Exception) {
+        synchronized(lock) {
+            try {
+                val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val raw = prefs.getString(KEY, "[]") ?: "[]"
+                val arr = JSONArray(raw)
+
+                // Évite un doublon exact consécutif (même opérateur, texte et horodatage proche)
+                val isDuplicate = (0 until arr.length()).any { i ->
+                    val item = arr.optJSONObject(i)
+                    item != null &&
+                        item.optString("operator") == operator &&
+                        item.optString("body") == body &&
+                        kotlin.math.abs(item.optLong("ts") - ts) < 2000L
+                }
+                if (isDuplicate) return
+
+                val obj = JSONObject().apply {
+                    put("operator", operator)
+                    put("body", body)
+                    put("ts", ts)
+                }
+                arr.put(obj)
+                prefs.edit().putString(KEY, arr.toString()).commit()
+            } catch (_: Exception) {
+            }
         }
     }
 
-    // Appelé par MainActivity au retour
-    // Ça donne la liste ET ça efface tout de suite
-    // Donc pas de 2ème reconfirmation
+    // Lecture seule : à appeler au démarrage de MainActivity
+    fun peek(context: Context): JSONArray {
+        synchronized(lock) {
+            return try {
+                val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                JSONArray(prefs.getString(KEY, "[]") ?: "[]")
+            } catch (_: Exception) {
+                JSONArray()
+            }
+        }
+    }
+
+    // À appeler UNIQUEMENT après que MainActivity a traité et enregistré la file
+    fun clear(context: Context) {
+        synchronized(lock) {
+            try {
+                val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                prefs.edit().remove(KEY).commit()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    // Conservé si tu veux garder l'ancien appel direct
     fun drain(context: Context): JSONArray {
-        return try {
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val old = prefs.getString(KEY, "[]") ?: "[]"
-            prefs.edit().remove(KEY).apply()
-            JSONArray(old)
-        } catch (e: Exception) {
-            JSONArray()
+        synchronized(lock) {
+            val data = peek(context)
+            clear(context)
+            return data
         }
     }
 }
