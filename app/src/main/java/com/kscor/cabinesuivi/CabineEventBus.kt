@@ -2,75 +2,80 @@ package com.kscor.cabinesuivi
 
 import android.content.Context
 import org.json.JSONObject
-import java.util.concurrent.CopyOnWriteArrayList
 
 object CabineEventBus {
-    private val pendingEvents = CopyOnWriteArrayList<String>()
+
+    private var appContext: Context? = null
+
+    // Écouteur posé par MainActivity quand la page est prête.
+    // Tant qu'il est null, les événements partent dans la file native.
+    @Volatile
     var listener: ((String) -> Unit)? = null
 
-    // Contexte pour sauver dans le cahier qui reste même fermée
-    private var appContext: Context? = null
+    fun setListener(l: ((String) -> Unit)?) {
+        listener = l
+    }
 
     fun init(context: Context) {
         appContext = context.applicationContext
     }
 
     fun emit(
-        operator: String? = null,
-        opType: String? = null,
-        amount: Long? = null,
-        phone: String? = null,
-        balBefore: Long? = null,
-        balAfter: Long? = null,
-        rawText: String? = null,
+        operator: String = "",
+        rawText: String = "",
         source: String = "USSD",
         isLiveSms: Boolean = false,
         timestamp: Long = System.currentTimeMillis(),
-        autoCommit: Boolean = false
+        autoCommit: Boolean = false,
+        opType: String = "",
+        amount: Int = 0,
+        phone: String = "",
+        balAfter: Int = 0,
+        txId: String = "",
+        clientName: String = "",
+        cancelled: Boolean = false
     ) {
-        val json = JSONObject().apply {
-            if (operator != null) put("operator", operator)
-            if (opType != null) put("opType", opType)
-            if (amount != null && amount > 0) put("amount", amount)
-            if (phone != null) put("phone", phone)
-            if (balBefore != null) put("balBefore", balBefore)
-            if (balAfter != null) put("balAfter", balAfter)
-            if (rawText != null) put("rawText", rawText)
+        val event = JSONObject().apply {
+            put("operator", operator)
+            put("rawText", rawText)
+            put("body", rawText)
             put("source", source)
             put("isLiveSms", isLiveSms)
-            put("timestamp", timestamp)
             put("autoCommit", autoCommit)
-        }.toString()
+            put("timestamp", timestamp)
+            put("ts", timestamp)
+            if (opType.isNotBlank()) put("opType", opType)
+            if (amount > 0) put("amount", amount)
+            if (phone.isNotBlank()) put("phone", phone)
+            if (balAfter > 0) put("balAfter", balAfter)
+            if (txId.isNotBlank()) put("txId", txId)
+            if (clientName.isNotBlank()) put("clientName", clientName)
+            put("cancelled", cancelled)
+        }
+        dispatch(event)
+    }
 
-        val activeListener = listener
-        if (activeListener != null) {
-            // Ouverte : comme avant, en direct
-            activeListener.invoke(json)
-        } else {
-            // Fermée : on ne met plus seulement en mémoire qui s'efface
-            if (autoCommit && operator != null && rawText != null) {
-                // Vraie confirmation finale -> on sauve dans SmsQueue, ça reste même si Android tue
-                // MainActivity le rejoue déjà avec replaySavedSms()
-                try {
-                    val ctx = appContext
-                    if (ctx != null) {
-                        SmsQueue.save(ctx, operator, rawText, timestamp)
-                    } else {
-                        pendingEvents.add(json)
-                    }
-                } catch (e: Exception) {
-                    pendingEvents.add(json)
-                }
-            } else {
-                // Intermédiaire, pas fini -> on garde en mémoire comme avant, pas de faux en attente
-                pendingEvents.add(json)
-            }
+    fun dispatch(event: JSONObject) {
+        val current = listener
+        if (current != null) {
+            current.invoke(event.toString())
+            return
+        }
+        // Page fermée ou pas encore prête : on sauve, on ne perd rien
+        val ctx = appContext ?: return
+        if (isUseful(event)) {
+            SmsQueue.saveEvent(ctx, event)
         }
     }
 
-    fun flushPending(target: (String) -> Unit) {
-        val copy = pendingEvents.toList()
-        pendingEvents.clear()
-        copy.forEach { target(it) }
+    // On ne remplit pas la file avec les écrans de menu sans numéro.
+    // Un SMS est toujours gardé. Un écran USSD est gardé s'il porte
+    // un numéro béninois, car c'est lui qui crée l'attente côté JavaScript.
+    private fun isUseful(event: JSONObject): Boolean {
+        val source = event.optString("source").uppercase()
+        if (source == "SMS") return true
+        if (event.optString("phone").isNotBlank()) return true
+        val raw = event.optString("rawText")
+        return Regex("""01\d{8}""").containsMatchIn(raw)
     }
 }
