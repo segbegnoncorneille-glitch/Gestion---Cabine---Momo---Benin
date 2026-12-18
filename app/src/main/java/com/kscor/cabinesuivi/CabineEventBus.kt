@@ -7,8 +7,6 @@ object CabineEventBus {
 
     private var appContext: Context? = null
 
-    // Écouteur posé par MainActivity quand la page est prête.
-    // Tant qu'il est null, les événements partent dans la file native.
     @Volatile
     var listener: ((String) -> Unit)? = null
 
@@ -21,35 +19,35 @@ object CabineEventBus {
     }
 
     fun emit(
-        operator: String = "",
-        rawText: String = "",
-        source: String = "USSD",
+        operator: String? = "",
+        rawText: String? = "",
+        source: String? = "USSD",
         isLiveSms: Boolean = false,
         timestamp: Long = System.currentTimeMillis(),
         autoCommit: Boolean = false,
-        opType: String = "",
-        amount: Int = 0,
-        phone: String = "",
-        balAfter: Int = 0,
-        txId: String = "",
-        clientName: String = "",
+        opType: String? = "",
+        amount: Long? = null,
+        phone: String? = "",
+        balAfter: Long? = null,
+        txId: String? = "",
+        clientName: String? = "",
         cancelled: Boolean = false
     ) {
         val event = JSONObject().apply {
-            put("operator", operator)
-            put("rawText", rawText)
-            put("body", rawText)
-            put("source", source)
+            put("operator", operator ?: "")
+            put("rawText", rawText ?: "")
+            put("body", rawText ?: "")
+            put("source", source ?: "USSD")
             put("isLiveSms", isLiveSms)
             put("autoCommit", autoCommit)
             put("timestamp", timestamp)
             put("ts", timestamp)
-            if (opType.isNotBlank()) put("opType", opType)
-            if (amount > 0) put("amount", amount)
-            if (phone.isNotBlank()) put("phone", phone)
-            if (balAfter > 0) put("balAfter", balAfter)
-            if (txId.isNotBlank()) put("txId", txId)
-            if (clientName.isNotBlank()) put("clientName", clientName)
+            if (!opType.isNullOrBlank()) put("opType", opType)
+            if (amount != null && amount > 0) put("amount", amount)
+            if (!phone.isNullOrBlank()) put("phone", phone)
+            if (balAfter != null && balAfter > 0) put("balAfter", balAfter)
+            if (!txId.isNullOrBlank()) put("txId", txId)
+            if (!clientName.isNullOrBlank()) put("clientName", clientName)
             put("cancelled", cancelled)
         }
         dispatch(event)
@@ -61,16 +59,29 @@ object CabineEventBus {
             current.invoke(event.toString())
             return
         }
-        // Page fermée ou pas encore prête : on sauve, on ne perd rien
         val ctx = appContext ?: return
         if (isUseful(event)) {
             SmsQueue.saveEvent(ctx, event)
         }
     }
 
-    // On ne remplit pas la file avec les écrans de menu sans numéro.
-    // Un SMS est toujours gardé. Un écran USSD est gardé s'il porte
-    // un numéro béninois, car c'est lui qui crée l'attente côté JavaScript.
+    // Appelé par MainActivity : rejoue la file dans l'ordre.
+    // On n'efface pas ici, l'effacement se fera après accusé
+    // de réception du JavaScript, dans le fichier MainActivity.
+    fun flushPending(callback: (String) -> Unit) {
+        val ctx = appContext ?: return
+        val arr = SmsQueue.peek(ctx)
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            callback(item.toString())
+        }
+    }
+
+    fun flushPending(context: Context, callback: (String) -> Unit) {
+        init(context)
+        flushPending(callback)
+    }
+
     private fun isUseful(event: JSONObject): Boolean {
         val source = event.optString("source").uppercase()
         if (source == "SMS") return true
