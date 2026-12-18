@@ -3,6 +3,7 @@ package com.kscor.cabinesuivi
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 
 object SmsQueue {
 
@@ -11,35 +12,47 @@ object SmsQueue {
     private val lock = Any()
 
     fun save(context: Context, operator: String, body: String, ts: Long) {
+        val obj = JSONObject().apply {
+            put("operator", operator)
+            put("body", body)
+            put("rawText", body)
+            put("source", "SMS")
+            put("isLiveSms", true)
+            put("autoCommit", true)
+            put("timestamp", ts)
+            put("ts", ts)
+        }
+        saveEvent(context, obj)
+    }
+
+    fun saveEvent(context: Context, event: JSONObject) {
         synchronized(lock) {
             try {
                 val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                val raw = prefs.getString(KEY, "[]") ?: "[]"
-                val arr = JSONArray(raw)
+                val arr = JSONArray(prefs.getString(KEY, "[]") ?: "[]")
 
-                // Évite un doublon exact consécutif (même opérateur, texte et horodatage proche)
+                val source = event.optString("source")
+                val raw = event.optString("rawText", event.optString("body"))
+                val ts = event.optLong("timestamp", event.optLong("ts"))
+
                 val isDuplicate = (0 until arr.length()).any { i ->
-                    val item = arr.optJSONObject(i)
-                    item != null &&
-                        item.optString("operator") == operator &&
-                        item.optString("body") == body &&
-                        kotlin.math.abs(item.optLong("ts") - ts) < 2000L
+                    val item = arr.optJSONObject(i) ?: return@any false
+                    item.optString("source") == source &&
+                        item.optString("rawText", item.optString("body")) == raw &&
+                        kotlin.math.abs(item.optLong("timestamp", item.optLong("ts")) - ts) < 10000L
                 }
                 if (isDuplicate) return
 
-                val obj = JSONObject().apply {
-                    put("operator", operator)
-                    put("body", body)
-                    put("ts", ts)
+                if (event.optString("eventId").isBlank()) {
+                    event.put("eventId", UUID.randomUUID().toString())
                 }
-                arr.put(obj)
+                arr.put(event)
                 prefs.edit().putString(KEY, arr.toString()).commit()
             } catch (_: Exception) {
             }
         }
     }
 
-    // Lecture seule : à appeler au démarrage de MainActivity
     fun peek(context: Context): JSONArray {
         synchronized(lock) {
             return try {
@@ -51,7 +64,22 @@ object SmsQueue {
         }
     }
 
-    // À appeler UNIQUEMENT après que MainActivity a traité et enregistré la file
+    fun remove(context: Context, eventId: String) {
+        synchronized(lock) {
+            try {
+                val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val arr = JSONArray(prefs.getString(KEY, "[]") ?: "[]")
+                val out = JSONArray()
+                for (i in 0 until arr.length()) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    if (item.optString("eventId") != eventId) out.put(item)
+                }
+                prefs.edit().putString(KEY, out.toString()).commit()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     fun clear(context: Context) {
         synchronized(lock) {
             try {
@@ -62,7 +90,6 @@ object SmsQueue {
         }
     }
 
-    // Conservé si tu veux garder l'ancien appel direct
     fun drain(context: Context): JSONArray {
         synchronized(lock) {
             val data = peek(context)
