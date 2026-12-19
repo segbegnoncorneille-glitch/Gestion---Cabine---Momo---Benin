@@ -5,13 +5,14 @@ import org.json.JSONObject
 
 object CabineEventBus {
 
+    @Volatile
     private var appContext: Context? = null
 
     @Volatile
-    var listener: ((String) -> Unit)? = null
+    private var currentListener: ((String) -> Unit)? = null
 
     fun setListener(l: ((String) -> Unit)?) {
-        listener = l
+        currentListener = l
     }
 
     fun init(context: Context) {
@@ -54,7 +55,7 @@ object CabineEventBus {
     }
 
     fun dispatch(event: JSONObject) {
-        val current = listener
+        val current = currentListener
         if (current != null) {
             current.invoke(event.toString())
             return
@@ -65,9 +66,6 @@ object CabineEventBus {
         }
     }
 
-    // Appelé par MainActivity : rejoue la file dans l'ordre.
-    // On n'efface pas ici, l'effacement se fera après accusé
-    // de réception du JavaScript, dans le fichier MainActivity.
     fun flushPending(callback: (String) -> Unit) {
         val ctx = appContext ?: return
         val arr = SmsQueue.peek(ctx)
