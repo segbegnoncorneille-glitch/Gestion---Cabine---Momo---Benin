@@ -189,9 +189,13 @@
   }
   function detectNetworkByPhone(phone){
     const p=normalizeBeninPhone10(phone);
-    if(/^(0140|0141|0142|0143|0144|0173|0190)/.test(p)) return "CELTIIS";
-    if(/^(0160|0161|0163|0164|0165|0194|0195|0196)/.test(p)) return "MOOV";
-    if(/^(0151|0152|0162|0166|0167|0168|0197|0198|0199)/.test(p)) return "MTN";
+    const pre=p.slice(0,4);
+    const MTN_PRE=["0142","0146","0150","0151","0152","0153","0154","0156","0157","0159","0161","0162","0166","0167","0169","0190","0191","0196","0197"];
+    const MOOV_PRE=["0145","0155","0158","0160","0163","0164","0165","0168","0194","0195","0198","0199"];
+    const CELTIIS_PRE=["0124","0125","0140","0141","0143","0144","0147","0148","0149","0192","0193"];
+    if(MTN_PRE.includes(pre)) return "MTN";
+    if(MOOV_PRE.includes(pre)) return "MOOV";
+    if(CELTIIS_PRE.includes(pre)) return "CELTIIS";
     return null;
   }
   function detectUssdStartCode(text){
