@@ -15,11 +15,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.kscor.cabinesuivi.service.CabineForegroundService
-import org.json.JSONArray
 import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
+
+    @Volatile
+    private var pageReady = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,8 +37,11 @@ class MainActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
-                    CabineEventBus.flushPending { pushToWeb(it) }
-                    replaySavedSms()
+                    pageReady = true
+                    CabineEventBus.listener = { json ->
+                        runOnUiThread { pushToWeb(json) }
+                    }
+                    replayQueue()
                 }
             }
             addJavascriptInterface(AndroidBridge(), "AndroidBridge")
@@ -49,9 +54,16 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         startCabineService()
-        CabineEventBus.listener = { json -> runOnUiThread { pushToWeb(json) } }
-        CabineEventBus.flushPending { pushToWeb(it) }
-        replaySavedSms()
+        if (pageReady) {
+            CabineEventBus.listener = { json ->
+                runOnUiThread { pushToWeb(json) }
+            }
+            replayQueue()
+        } else {
+            // Page pas encore prête : on laisse les événements
+            // aller dans la file, onPageFinished les rejouera
+            CabineEventBus.listener = null
+        }
     }
 
     override fun onPause() {
@@ -72,26 +84,37 @@ class MainActivity : AppCompatActivity() {
 
     private fun pushToWeb(jsonString: String) {
         try {
-            if (!::webView.isInitialized) return
+            if (!::webView.isInitialized || !pageReady) return
             val quoted = JSONObject.quote(jsonString)
-            webView.evaluateJavascript("window.onNativeEvent && window.onNativeEvent($quoted);", null)
+            webView.evaluateJavascript(
+                "window.onNativeEvent && window.onNativeEvent($quoted);",
+                null
+            )
         } catch (e: Exception) { }
     }
 
-    private fun replaySavedSms() {
+    // Rejoue la file complète, dans l'ordre chronologique,
+    // sans rien effacer : l'effacement se fait par ackEvent
+    private fun replayQueue() {
         try {
-            if (!::webView.isInitialized) return
-            val list = SmsQueue.drain(this)
+            if (!pageReady) return
+            val list = SmsQueue.peek(this)
+            val events = mutableListOf<JSONObject>()
             for (i in 0 until list.length()) {
                 val o = list.optJSONObject(i) ?: continue
-                val obj = JSONObject()
-                obj.put("operator", o.optString("operator"))
-                obj.put("rawText", o.optString("body"))
-                obj.put("source", "SMS")
-                obj.put("isLiveSms", true)
-                obj.put("timestamp", o.optLong("ts"))
-                obj.put("autoCommit", true)
-                pushToWeb(obj.toString())
+                // Compatibilité avec les anciens SMS sauvés au format court
+                if (!o.has("rawText")) o.put("rawText", o.optString("body"))
+                if (!o.has("source")) o.put("source", "SMS")
+                if (!o.has("timestamp")) o.put("timestamp", o.optLong("ts"))
+                if (o.optString("source") == "SMS") {
+                    o.put("isLiveSms", true)
+                    o.put("autoCommit", true)
+                }
+                events.add(o)
+            }
+            events.sortBy { it.optLong("timestamp", it.optLong("ts")) }
+            for (event in events) {
+                pushToWeb(event.toString())
             }
         } catch (e: Exception) { }
     }
@@ -121,20 +144,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Le JavaScript appelle ceci après avoir traité un événement :
+        // seulement là, on l'efface de la file
+        @JavascriptInterface
+        fun ackEvent(eventId: String?) {
+            if (!eventId.isNullOrBlank()) {
+                SmsQueue.remove(this@MainActivity, eventId)
+            }
+        }
+
         @JavascriptInterface
         fun getPendingSms(): String {
             return try {
-                val list = SmsQueue.drain(this@MainActivity)
-                val arr = JSONArray()
-                for (i in 0 until list.length()) {
-                    val o = list.optJSONObject(i) ?: continue
-                    val obj = JSONObject()
-                    obj.put("operator", o.optString("operator"))
-                    obj.put("rawText", o.optString("body"))
-                    obj.put("timestamp", o.optLong("ts"))
-                    arr.put(obj)
-                }
-                arr.toString()
+                SmsQueue.peek(this@MainActivity).toString()
             } catch (e: Exception) {
                 "[]"
             }
