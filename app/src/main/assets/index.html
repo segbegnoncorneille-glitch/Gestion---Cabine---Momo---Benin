@@ -332,16 +332,19 @@
       cancelled: payload.cancelled===true,
       timestamp: Number(payload.timestamp||payload.msgTimestamp||Date.now()),
       timeStr: String(payload.timeStr||"").slice(0,10),
-      opDate: String(payload.opDate||"").slice(0,10)
+      opDate: String(payload.opDate||"").slice(0,10),
+      eventId: String(payload.eventId||"").slice(0,64)
     };
   }
   window.onNativeEvent=function(payload){
     nativeQueue=nativeQueue.then(async()=>{
+      let ackId="";
       try{
         let raw=payload;
         if(typeof raw==="string"){ if(raw.length>10000) return; try{ raw=JSON.parse(raw); }catch(_){ return; } }
         const data=sanitizePayload(raw);
         if(!data) return;
+        ackId=data.eventId||"";
         const nowMs=Date.now();
         const isReplaySms = data.source==="SMS" && data.autoCommit===true;
         const isLiveSms = (data.source==="SMS" && data.isLiveSms===true) || isReplaySms;
@@ -414,6 +417,11 @@
         delete pendingUssdByPhone[matchedPhone];
         savePendingUssdMap(); updateSessionPill(); scheduleRender();
       }catch(e){ console.error("onNativeEvent error:",e); }
+      finally{
+        if(ackId && window.AndroidBridge && typeof window.AndroidBridge.ackEvent==="function"){
+          window.AndroidBridge.ackEvent(ackId);
+        }
+      }
     });
     return nativeQueue;
   };
