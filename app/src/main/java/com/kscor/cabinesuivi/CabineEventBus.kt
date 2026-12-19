@@ -8,11 +8,7 @@ object CabineEventBus {
     private var appContext: Context? = null
 
     @Volatile
-    private var listener: ((String) -> Unit)? = null
-
-    fun setListener(l: ((String) -> Unit)?) {
-        listener = l
-    }
+    var listener: ((String) -> Unit)? = null
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -31,7 +27,8 @@ object CabineEventBus {
         balAfter: Long? = null,
         txId: String? = "",
         clientName: String? = "",
-        cancelled: Boolean = false
+        cancelled: Boolean = false,
+        callerContext: Context? = null
     ) {
         val event = JSONObject().apply {
             put("operator", operator ?: "")
@@ -49,6 +46,9 @@ object CabineEventBus {
             if (!txId.isNullOrBlank()) put("txId", txId)
             if (!clientName.isNullOrBlank()) put("clientName", clientName)
             put("cancelled", cancelled)
+        }
+        if (callerContext != null) {
+            appContext = callerContext.applicationContext
         }
         dispatch(event)
     }
@@ -80,6 +80,7 @@ object CabineEventBus {
     }
 
     private fun isUseful(event: JSONObject): Boolean {
+        if (event.optBoolean("autoCommit")) return true
         val source = event.optString("source").uppercase()
         if (source == "SMS") return true
         if (event.optString("phone").isNotBlank()) return true
