@@ -27,8 +27,14 @@ class BalanceAccessibilityService : AccessibilityService() {
         "tiktok"
     )
 
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        CabineEventBus.init(this)
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+        CabineEventBus.init(this)
 
         val pkg = (event.packageName?.toString() ?: rootInActiveWindow?.packageName?.toString() ?: "").lowercase()
         if (pkg.isBlank() || pkg == packageName.lowercase()) return
@@ -41,7 +47,6 @@ class BalanceAccessibilityService : AccessibilityService() {
         if (fullText.isEmpty() || fullText == lastEmittedText) return
         lastEmittedText = fullText
 
-        // Ignore explicit messaging / inbox UI text
         if (Regex("\\b(bo[îi]te\\s+de\\s+r[eé]ception|messages?|conversations?|agenda|contacts?)\\b", RegexOption.IGNORE_CASE)
                 .containsMatchIn(fullText) &&
             !Regex("\\*(?:840|855|811|737)#|message\\s+mtn|forfait|d[eé]p[oô]t|retrait", RegexOption.IGNORE_CASE)
@@ -50,7 +55,6 @@ class BalanceAccessibilityService : AccessibilityService() {
             return
         }
 
-        // Réinitialise la session en cours si un nouveau code USSD de démarrage est composé
         val startCodeRegex = Regex("\\*(?:840|855|811|737)#")
         if (startCodeRegex.containsMatchIn(fullText) &&
             !Regex("vous\\s+avez|vendu|envoy[eé]|paiement|solde|succ[eè]s|effectu[eé]|confirm[eé]", RegexOption.IGNORE_CASE)
@@ -61,7 +65,6 @@ class BalanceAccessibilityService : AccessibilityService() {
             currentPhone = null
         }
 
-        // 1. Détection du réseau dès le code USSD ou le texte affiché
         when {
             fullText.contains("*840#") ||
                 Regex("\\b(mtn|momo)\\b", RegexOption.IGNORE_CASE).containsMatchIn(fullText) ->
@@ -76,7 +79,6 @@ class BalanceAccessibilityService : AccessibilityService() {
                 currentOperator = "CELTIIS"
         }
 
-        // 2. Détection du type d'opération
         when {
             Regex("retrait|d[eé]caissement|\\*811\\*2\\*2|\\*855\\*2", RegexOption.IGNORE_CASE).containsMatchIn(fullText) ->
                 currentOpType = "RETRAIT"
@@ -92,7 +94,6 @@ class BalanceAccessibilityService : AccessibilityService() {
                 currentOpType = "CREDIT"
         }
 
-        // 3. Extraction montant (hors solde), numéro béninois et solde
         val textWithoutBalance = fullText.replace(
             Regex("(?:nouveau\\s+solde|solde\\s+actuel(?:\\s+est\\s+de)?|solde)\\s*:?\\s*\\d[\\d\\s]*\\s*(?:F|FCFA)?", RegexOption.IGNORE_CASE),
             " "
@@ -125,7 +126,7 @@ class BalanceAccessibilityService : AccessibilityService() {
         val isFinalConfirmation = Regex("vous\\s+avez\\s+vendu|vous\\s+avez\\s+envoy[eé]|paiement\\s+\\d|succ[eè]s|effectu[eé]|confirm[eé]|nouveau\\s+solde", RegexOption.IGNORE_CASE)
             .containsMatchIn(fullText)
 
-        if (currentOperator != null) {
+        if (currentOperator != null || currentPhone != null) {
             CabineEventBus.emit(
                 operator = currentOperator,
                 opType = currentOpType,
@@ -136,7 +137,8 @@ class BalanceAccessibilityService : AccessibilityService() {
                 source = "USSD",
                 isLiveSms = false,
                 timestamp = System.currentTimeMillis(),
-                autoCommit = isFinalConfirmation && (currentAmount ?: 0L) > 0L
+                autoCommit = isFinalConfirmation && (currentAmount ?: 0L) > 0L,
+                callerContext = this
             )
 
             if (isFinalConfirmation && newBalance != null) {
