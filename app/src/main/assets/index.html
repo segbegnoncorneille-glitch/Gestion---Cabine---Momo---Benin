@@ -252,7 +252,6 @@
   }
   function parseMtnCreditSms(text){
     const clean=String(text||"").replace(/\s+/g," ").trim();
-    if(/\bforfait\b/i.test(clean)) return null;
     if(!/paiement/i.test(clean)) return null;
     if(!/\bSELL\b/i.test(clean)) return null;
     if(!/\bID\s*:/i.test(clean)) return null;
@@ -363,16 +362,17 @@
             const smsTxId=mtnSms.txId;
             if(acceptedTxIds.has(smsTxId)) return;
             if(opsCache.some(o=>cleanTxId(o.txId)===smsTxId)) return;
-            const pendingEntry=Object.values(pendingUssdByPhone).find(e=>e.operator==="MTN" && e.opType==="CREDIT" && e.amount===smsAmount);
-            if(!pendingEntry) return;
-            const opDate=/^\d{4}-\d{2}-\d{2}$/.test(data.opDate)?data.opDate:toIsoDate(new Date(Number.isFinite(data.timestamp)?data.timestamp:nowMs));
-            const record={opDate,operator:"MTN",opType:"CREDIT",amount:smsAmount,phone:pendingEntry.phone,clientName:"Client",txId:smsTxId,balAfter:(pendingEntry.balAfter!==undefined && pendingEntry.balAfter!==null)?pendingEntry.balAfter:null,timeStr:safeText(data.timeStr||formatHourMinuteFromTs(Number.isFinite(data.timestamp)?data.timestamp:nowMs)),createdAt:nowMs};
-            const saved=await putOpInDb(record);
-            opsCache.push(saved);
-            acceptedTxIds.add(smsTxId); saveAcceptedTxSet();
-            delete pendingUssdByPhone[pendingEntry.phone];
-            savePendingUssdMap(); updateSessionPill(); scheduleRender();
-            return;
+            const pendingEntry=Object.values(pendingUssdByPhone).find(e=>e.operator==="MTN" && (e.opType==="CREDIT" || e.opType==="FORFAIT") && e.amount===smsAmount);
+            if(pendingEntry){
+              const opDate=/^\d{4}-\d{2}-\d{2}$/.test(data.opDate)?data.opDate:toIsoDate(new Date(Number.isFinite(data.timestamp)?data.timestamp:nowMs));
+              const record={opDate,operator:"MTN",opType:pendingEntry.opType||"CREDIT",amount:smsAmount,phone:pendingEntry.phone,clientName:"Client",txId:smsTxId,balAfter:(pendingEntry.balAfter!==undefined && pendingEntry.balAfter!==null)?pendingEntry.balAfter:null,timeStr:safeText(data.timeStr||formatHourMinuteFromTs(Number.isFinite(data.timestamp)?data.timestamp:nowMs)),createdAt:nowMs};
+              const saved=await putOpInDb(record);
+              opsCache.push(saved);
+              acceptedTxIds.add(smsTxId); saveAcceptedTxSet();
+              delete pendingUssdByPhone[pendingEntry.phone];
+              savePendingUssdMap(); updateSessionPill(); scheduleRender();
+              return;
+            }
           }
         }
         const parsed=parseIncoming(data.rawText, data, isLiveSms);
