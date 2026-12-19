@@ -5,14 +5,13 @@ import org.json.JSONObject
 
 object CabineEventBus {
 
-    @Volatile
     private var appContext: Context? = null
 
     @Volatile
-    private var currentListener: ((String) -> Unit)? = null
+    private var listener: ((String) -> Unit)? = null
 
     fun setListener(l: ((String) -> Unit)?) {
-        currentListener = l
+        listener = l
     }
 
     fun init(context: Context) {
@@ -32,8 +31,7 @@ object CabineEventBus {
         balAfter: Long? = null,
         txId: String? = "",
         clientName: String? = "",
-        cancelled: Boolean = false,
-        callerContext: Context? = null
+        cancelled: Boolean = false
     ) {
         val event = JSONObject().apply {
             put("operator", operator ?: "")
@@ -52,14 +50,11 @@ object CabineEventBus {
             if (!clientName.isNullOrBlank()) put("clientName", clientName)
             put("cancelled", cancelled)
         }
-        if (callerContext != null) {
-            appContext = callerContext.applicationContext
-        }
         dispatch(event)
     }
 
     fun dispatch(event: JSONObject) {
-        val current = currentListener
+        val current = listener
         if (current != null) {
             current.invoke(event.toString())
             return
@@ -85,7 +80,6 @@ object CabineEventBus {
     }
 
     private fun isUseful(event: JSONObject): Boolean {
-        if (event.optBoolean("autoCommit")) return true
         val source = event.optString("source").uppercase()
         if (source == "SMS") return true
         if (event.optString("phone").isNotBlank()) return true
