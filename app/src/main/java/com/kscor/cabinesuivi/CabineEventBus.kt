@@ -5,14 +5,13 @@ import org.json.JSONObject
 
 object CabineEventBus {
 
-    @Volatile
     private var appContext: Context? = null
 
     @Volatile
-    private var currentListener: ((String) -> Unit)? = null
+    private var listener: ((String) -> Unit)? = null
 
     fun setListener(l: ((String) -> Unit)?) {
-        currentListener = l
+        listener = l
     }
 
     fun init(context: Context) {
@@ -55,7 +54,7 @@ object CabineEventBus {
     }
 
     fun dispatch(event: JSONObject) {
-        val current = currentListener
+        val current = listener
         if (current != null) {
             current.invoke(event.toString())
             return
